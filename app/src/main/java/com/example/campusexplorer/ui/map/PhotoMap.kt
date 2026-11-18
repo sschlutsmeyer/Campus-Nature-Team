@@ -2,6 +2,7 @@ package com.example.campusexplorer.ui.map
 
 import android.Manifest
 import android.content.Context
+import android.graphics.ColorMatrixColorFilter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -27,13 +28,19 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.campusexplorer.R
 import com.example.campusexplorer.data.LocationHelper
 import com.example.campusexplorer.data.NaturePhoto
+import com.example.campusexplorer.ui.LocalAppSettings
+import com.example.campusexplorer.ui.isDarkTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.modules.SqlTileWriter
 import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import java.io.File
 
 // Where the map starts: the middle of campus.
 private val CAMPUS_CENTER = GeoPoint(34.1623, -119.0433)
@@ -72,6 +79,13 @@ fun PhotoMap(
     // Pin icons, loaded once and shared by every marker.
     val myPinIcon = remember { ContextCompat.getDrawable(context, R.drawable.ic_pin_mine) }
     val otherPinIcon = remember { ContextCompat.getDrawable(context, R.drawable.ic_pin_others) }
+
+    // In dark mode, darken the map too (unless that's turned off in Settings).
+    val darkTiles = isDarkTheme && LocalAppSettings.current.darkMap
+    LaunchedEffect(darkTiles) {
+        mapView.overlayManager.tilesOverlay.setColorFilter(if (darkTiles) DARK_TILES else null)
+        mapView.invalidate()
+    }
 
     // Zoom in on the requested spot. Before the map's first layout it can't animate, so jump instead.
     LaunchedEffect(focus) {
@@ -210,12 +224,58 @@ private val OSM_TILES = XYTileSource(
     ),
 )
 
+// Dark mode map tiles. Colors are inverted (dark land, light labels) and then turned halfway around
+// the color wheel, so water stays blue and parks stay green instead of turning orange and pink.
+// Everything is also squeezed a little toward gray so the darkest parts aren't pure black.
+// (Each row works out one color, red, green, then blue, from the tile's red, green, blue, and
+// opacity, plus a constant.) It also darkens the checkerboard shown while tiles load.
+private val DARK_TILES = ColorMatrixColorFilter(
+    floatArrayOf(
+        0.488f, -1.216f, -0.122f, 0f, 246.75f,
+        -0.362f, -0.366f, -0.122f, 0f, 246.75f,
+        -0.362f, -1.216f, 0.728f, 0f, 246.75f,
+        0f, 0f, 0f, 1f, 0f,
+    )
+)
+
+// osmdroid needs its settings loaded (including where it keeps map tiles) before it's used.
+private fun loadOsmdroidSettings(context: Context) {
+    Configuration.getInstance().load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
+    Configuration.getInstance().userAgentValue = USER_AGENT
+}
+
+// The map tiles osmdroid saves on the phone, so the map loads faster and works offline.
+// Settings shows how much space they take, and can clear them (say, if old tiles keep showing).
+internal object MapTileCache {
+
+    // How many tiles are saved, and how much space they take (in bytes).
+    suspend fun usage(context: Context): Pair<Long, Long> = withContext(Dispatchers.IO) {
+        loadOsmdroidSettings(context)
+        val tiles = SqlTileWriter().getRowCount(null).coerceAtLeast(0)
+        val bytes = File(Configuration.getInstance().osmdroidTileCache, SqlTileWriter.DATABASE_FILENAME).length()
+        tiles to bytes
+    }
+
+    // Deletes every saved tile. They download again as the map needs them.
+    suspend fun clear(context: Context) = withContext(Dispatchers.IO) {
+        loadOsmdroidSettings(context)
+        val tiles = object : SqlTileWriter() {
+
+            // Gives the deleted tiles' space back to the phone.
+            fun shrink() {
+                getDb()?.execSQL("VACUUM")
+            }
+        }
+        tiles.purgeCache()
+        tiles.shrink()
+    }
+}
+
 // Sets up an OpenStreetMap view centered on campus.
 private fun createMapView(context: Context): MapView {
 
     // osmdroid needs settings loaded and a user agent before tiles can download.
-    Configuration.getInstance().load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
-    Configuration.getInstance().userAgentValue = USER_AGENT
+    loadOsmdroidSettings(context)
 
     return MapView(context).apply {
         setTileSource(OSM_TILES)

@@ -83,10 +83,13 @@ import com.example.campusexplorer.data.SocialRepository
 import com.example.campusexplorer.ui.CampusRed
 import com.example.campusexplorer.ui.LeafGreen
 import com.example.campusexplorer.ui.LightGreen
+import com.example.campusexplorer.ui.LocalAppSettings
 import com.example.campusexplorer.ui.LocalNavigator
 import com.example.campusexplorer.ui.LocalSession
 import com.example.campusexplorer.ui.LocalSocial
 import com.example.campusexplorer.ui.PhotoImage
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.account.UserAvatar
 import com.example.campusexplorer.ui.account.fallbackName
@@ -229,9 +232,10 @@ fun FeedScreen(
 
     // The posts the filters above allow, minus ones from people you've blocked or who've blocked you.
     // With the usual "Newest" order, recent posts (from the last day) by people you follow come
-    // first, then everything else.
+    // first, then everything else (unless that's turned off in Settings).
     val dayAgo = System.currentTimeMillis() - FOLLOWING_FIRST_MS
-    val followingFirst = selectedDateFilter == "Newest" && !showOnlyMine
+    val followingFirst = LocalAppSettings.current.followingFirst &&
+        selectedDateFilter == "Newest" && !showOnlyMine
     val (followingPosts, otherPosts) = filteredPosts
         .filter { it.uid !in social.hidden }
         .partition {
@@ -306,7 +310,7 @@ fun FeedScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(PageBackground)) {
         FeedHeader(
             canPost = myUid != null,
             onPost = {
@@ -486,7 +490,7 @@ private fun FeedHeader(canPost: Boolean, onPost: () -> Unit) {
         Button(
             onClick = onPost,
             enabled = canPost,
-            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
             contentPadding = PaddingValues(start = 14.dp, end = 18.dp),
         ) {
             Icon(PlusIcon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -527,7 +531,7 @@ private fun FeedFilterBar(
                 label = { Text("Category: $selectedCategory ▾") },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = Turquoise,
-                    selectedLabelColor = Color.White,
+                    selectedLabelColor = OnTurquoise,
                 ),
             )
             DropdownMenu(

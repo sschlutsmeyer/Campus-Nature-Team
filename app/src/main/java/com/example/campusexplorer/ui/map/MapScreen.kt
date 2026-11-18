@@ -62,9 +62,12 @@ import com.example.campusexplorer.data.PhotoRepository
 import com.example.campusexplorer.data.PostRepository
 import com.example.campusexplorer.ui.CampusRed
 import com.example.campusexplorer.ui.PhotoImportHost
+import com.example.campusexplorer.ui.NatureText
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.LocalSocial
 import com.example.campusexplorer.ui.account.rememberDisplayName
+import com.example.campusexplorer.ui.settings.KeepScreenOnIfEnabled
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
@@ -163,6 +166,9 @@ fun MapScreen(
         }
         onFocusHandled()
     }
+
+    // Stay awake while exploring the map, if that's turned on in Settings.
+    KeepScreenOnIfEnabled()
 
     // Kept here (not in the list) so the scroll position survives hiding and showing the list.
     val listState = rememberLazyListState()
@@ -359,7 +365,7 @@ private fun AllPinsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, 
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = Color.White.copy(alpha = 0.95f),
+        color = PageBackground.copy(alpha = 0.95f),
         shadowElevation = 4.dp,
     ) {
         Row(
@@ -368,7 +374,7 @@ private fun AllPinsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, 
                 .padding(start = 14.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("All users' pins", color = Color(0xFF294C39), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text("All users' pins", color = NatureText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.width(8.dp))
 
             // onCheckedChange is null because the whole pill handles taps.

@@ -62,6 +62,8 @@ import com.example.campusexplorer.data.USERNAME_MIN
 import com.example.campusexplorer.ui.CampusRed
 import com.example.campusexplorer.ui.LightGreen
 import com.example.campusexplorer.ui.LocalSession
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.feed.FeedMuted
 import com.example.campusexplorer.ui.feed.FeedText
@@ -90,7 +92,7 @@ fun AccountScreen(
     val uid = session.uid
     when {
         uid == null || (session.isLoggedIn && !session.profileChecked) -> Box(
-            modifier.fillMaxSize().background(Color.White),
+            modifier.fillMaxSize().background(PageBackground),
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator(color = Turquoise)
@@ -161,7 +163,7 @@ private fun LoginScreen(modifier: Modifier) {
     Column(
         modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(PageBackground)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -204,7 +206,7 @@ private fun LoginScreen(modifier: Modifier) {
                     shape = SegmentedButtonDefaults.itemShape(index, 2),
                     colors = SegmentedButtonDefaults.colors(
                         activeContainerColor = Turquoise,
-                        activeContentColor = Color.White,
+                        activeContentColor = OnTurquoise,
                         activeBorderColor = Turquoise,
                         inactiveBorderColor = Turquoise,
                         inactiveContentColor = Turquoise,
@@ -293,11 +295,11 @@ private fun LoginScreen(modifier: Modifier) {
         Button(
             onClick = ::submit,
             enabled = !busy,
-            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
             modifier = Modifier.fillMaxWidth().height(50.dp),
         ) {
             if (busy) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                CircularProgressIndicator(color = OnTurquoise, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
             } else {
                 Text(if (signingUp) "Create Account" else "Log In", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -349,7 +351,7 @@ private fun FinishSignUp(modifier: Modifier) {
     Column(
         modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(PageBackground)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -374,7 +376,7 @@ private fun FinishSignUp(modifier: Modifier) {
         Button(
             onClick = ::save,
             enabled = !busy && nameCheck != NameCheck.Taken && username.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
             modifier = Modifier.fillMaxWidth().height(50.dp),
         ) {
             Text(if (busy) "Saving…" else "Save username", fontSize = 17.sp)
@@ -512,7 +514,7 @@ fun PasswordField(
 @Composable
 fun GuestNotice(title: String, message: String, onLogIn: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxSize().background(Color.White).padding(28.dp),
+        modifier.fillMaxSize().background(PageBackground).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -522,7 +524,7 @@ fun GuestNotice(title: String, message: String, onLogIn: () -> Unit, modifier: M
         Spacer(Modifier.height(18.dp))
         Button(
             onClick = onLogIn,
-            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
         ) { Text("Log In / Sign Up") }
     }
 }

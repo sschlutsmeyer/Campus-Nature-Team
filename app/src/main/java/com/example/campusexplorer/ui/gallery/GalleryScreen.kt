@@ -40,6 +40,9 @@ import com.example.campusexplorer.ui.LeafGreen
 import com.example.campusexplorer.ui.LightGreen
 import com.example.campusexplorer.ui.LocalSocial
 import com.example.campusexplorer.ui.PhotoImportHost
+import com.example.campusexplorer.ui.NatureText
+import com.example.campusexplorer.ui.PageBackground
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.feed.FeedMuted
 import com.example.campusexplorer.ui.feed.userMessage
@@ -153,11 +156,11 @@ private fun UserGallery(
         if (!loading && photos.none { it.id == selectedId }) selectedId = null
     }
 
-    Column(modifier.fillMaxSize().background(Color.White).padding(all = 12.dp)) {
+    Column(modifier.fillMaxSize().background(PageBackground).padding(all = 12.dp)) {
         // 1. Tab Bar at the top
         PrimaryTabRow(
             selectedTabIndex = selectedTab,
-            containerColor = Color.White,
+            containerColor = PageBackground,
             contentColor = Turquoise
         ) {
             Tab(
@@ -177,7 +180,7 @@ private fun UserGallery(
         // 2. Tab Content Switching
         if (selectedTab == 0) {
             PhotoImportHost(onMessage = onMessage) { startImport ->
-                Column(modifier.fillMaxSize().background(Color.White).padding(12.dp)) {
+                Column(modifier.fillMaxSize().background(PageBackground).padding(12.dp)) {
                     GalleryHeader(if (loading || failed) null else photos.size, onAddPhoto = startImport)
                     when {
                         failed -> GalleryStatus(
@@ -202,7 +205,7 @@ private fun UserGallery(
                             Spacer(Modifier.height(10.dp))
                             Text(
                                 "Take a photo with the camera, or tap Add Photo to bring one in from your camera roll. Your photos will appear here.",
-                                color = Color.DarkGray, textAlign = TextAlign.Center
+                                color = SubtleText, textAlign = TextAlign.Center
                             )
                         }
 
@@ -242,7 +245,7 @@ private fun UserGallery(
 @Composable
 private fun GalleryHeader(count: Int?, onAddPhoto: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("My Photos", color = Color(0xFF294C39), fontSize = 30.sp, fontWeight = FontWeight.Bold,
+        Text("My Photos", color = NatureText, fontSize = 30.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f))
 
         // Bring in a photo from the phone's camera roll.
@@ -253,7 +256,7 @@ private fun GalleryHeader(count: Int?, onAddPhoto: (() -> Unit)? = null) {
         }
     }
     if (count != null) {
-        Text("$count ${if (count == 1) "photo" else "photos"}", color = Color.DarkGray, fontSize = 13.sp)
+        Text("$count ${if (count == 1) "photo" else "photos"}", color = SubtleText, fontSize = 13.sp)
     }
     Text("Your nature discoveries", color = Turquoise, fontSize = 14.sp,
         modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
@@ -265,9 +268,9 @@ private fun GalleryStatus(modifier: Modifier, message: String? = null, onRetry: 
         verticalArrangement = Arrangement.Center) {
         if (message == null) {
             CircularProgressIndicator(color = Turquoise, modifier = Modifier.size(30.dp))
-            Text("Loading your photos…", color = Color.DarkGray, modifier = Modifier.padding(top = 12.dp))
+            Text("Loading your photos…", color = SubtleText, modifier = Modifier.padding(top = 12.dp))
         } else {
-            Text(message, color = Color.DarkGray, textAlign = TextAlign.Center)
+            Text(message, color = SubtleText, textAlign = TextAlign.Center)
             TextButton(onClick = onRetry) { Text("Try again", color = Turquoise) }
         }
     }
@@ -373,7 +376,7 @@ private fun DateHeading(date: Date?) {
         Text(title, color = LeafGreen, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         if (date != null && (title == "Today" || title == "Yesterday")) {
             Text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(date),
-                color = Color.DarkGray, fontSize = 11.sp)
+                color = SubtleText, fontSize = 11.sp)
         }
     }
 }

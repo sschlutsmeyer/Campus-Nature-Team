@@ -52,6 +52,7 @@ import com.example.campusexplorer.ui.NatureQuestScreen
 import com.example.campusexplorer.ui.account.AccountScreen
 import com.example.campusexplorer.ui.account.ProfileScreen
 import com.example.campusexplorer.ui.camera.CameraScreen
+import com.example.campusexplorer.ui.events.EventsScreen
 import com.example.campusexplorer.ui.feed.FeedScreen
 import com.example.campusexplorer.ui.friends.FriendScreen
 import com.example.campusexplorer.ui.gallery.GalleryScreen
@@ -74,81 +75,159 @@ private const val USE_NATURE_QUEST_UI = true
 
 private enum class Tab(
     val label: String,
-    @param:DrawableRes val icon: Int
+    @param:DrawableRes val icon: Int,
 ) {
-    Map("Map", R.drawable.ic_map),
-    Camera("Camera", R.drawable.ic_camera)
+    Map(
+        label = "Map",
+        icon = R.drawable.ic_map,
+    ),
+
+    Camera(
+        label = "Camera",
+        icon = R.drawable.ic_camera,
+    ),
 }
 
-// The scrims Android draws behind 3-button navigation (the same ones enableEdgeToEdge uses).
-private val LightNavigationScrim = AndroidColor.argb(0xe6, 0xFF, 0xFF, 0xFF)
-private val DarkNavigationScrim = AndroidColor.argb(0x80, 0x1b, 0x1b, 0x1b)
+// The scrims Android draws behind three-button navigation.
+// These are the same scrims enableEdgeToEdge uses.
+private val LightNavigationScrim = AndroidColor.argb(
+    0xe6,
+    0xFF,
+    0xFF,
+    0xFF,
+)
+
+private val DarkNavigationScrim = AndroidColor.argb(
+    0x80,
+    0x1b,
+    0x1b,
+    0x1b,
+)
 
 class MainActivity : ComponentActivity() {
 
-    // The Text size setting this screen was built with.
+    // The text-size setting this screen was built with.
     private var appliedTextScale = 1f
 
-    // Runs before anything is drawn. Loads the Settings screen's choices (so the very first screen
-    // has the right theme) and applies the Text size setting to the whole window, the same way
-    // the phone's own font size works, so pop-ups and menus get bigger text too.
-    override fun attachBaseContext(newBase: Context) {
+    /*
+     * Runs before anything is drawn.
+     *
+     * Loads the Settings screen's choices so the first screen
+     * already has the correct theme. It also applies the text-size
+     * setting to the entire window.
+     */
+    override fun attachBaseContext(
+        newBase: Context,
+    ) {
         SettingsStore.init(newBase)
+
         super.attachBaseContext(newBase)
 
-        // Counted as applied even if it fails, so a failure can't rebuild the screen forever.
-        val scale = SettingsStore.settings.value.textSize.scale
+        // Counted as applied even if it fails so a failure
+        // cannot rebuild the screen forever.
+        val scale = SettingsStore
+            .settings
+            .value
+            .textSize
+            .scale
+
         appliedTextScale = scale
+
         if (scale != 1f) {
             try {
-                applyOverrideConfiguration(Configuration().apply {
-                    fontScale = newBase.resources.configuration.fontScale * scale
-                })
-            } catch (e: IllegalStateException) {
-                Log.w("MainActivity", "Couldn't apply the text size setting", e)
+                applyOverrideConfiguration(
+                    Configuration().apply {
+                        fontScale =
+                            newBase.resources.configuration.fontScale *
+                                    scale
+                    },
+                )
+            } catch (exception: IllegalStateException) {
+                Log.w(
+                    "MainActivity",
+                    "Couldn't apply the text size setting",
+                    exception,
+                )
             }
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(
+        savedInstanceState: Bundle?,
+    ) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
 
         setContent {
-            val settings by SettingsStore.settings.collectAsStateWithLifecycle()
-            val darkTheme = settings.useDarkTheme(isSystemInDarkTheme())
+            val settings by SettingsStore
+                .settings
+                .collectAsStateWithLifecycle()
 
-            // A new text size takes effect by rebuilding the screen, just like when the phone's
-            // font size changes. Where you are in the app, and what you typed, is kept.
+            val darkTheme = settings.useDarkTheme(
+                phoneIsDark = isSystemInDarkTheme(),
+            )
+
+            /*
+             * A new text size takes effect by rebuilding the screen,
+             * similar to changing the phone's own font size.
+             *
+             * The current screen and entered text are retained.
+             */
             LaunchedEffect(settings.textSize) {
-                if (settings.textSize.scale != appliedTextScale) recreate()
+                if (
+                    settings.textSize.scale !=
+                    appliedTextScale
+                ) {
+                    recreate()
+                }
             }
 
-            // The app's theme can differ from the phone's, so set the status bar and navigation
-            // bar icons (light on dark, or dark on light) and the window behind the app to match.
+            /*
+             * The app's theme can differ from the phone's theme.
+             * Set the status bar, navigation bar, and window
+             * background to match the selected app theme.
+             */
             DisposableEffect(darkTheme) {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(
-                        AndroidColor.TRANSPARENT,
-                        AndroidColor.TRANSPARENT
-                    ) { darkTheme },
+                        lightScrim = AndroidColor.TRANSPARENT,
+                        darkScrim = AndroidColor.TRANSPARENT,
+                    ) {
+                        darkTheme
+                    },
                     navigationBarStyle = SystemBarStyle.auto(
-                        LightNavigationScrim,
-                        DarkNavigationScrim
-                    ) { darkTheme }
+                        lightScrim = LightNavigationScrim,
+                        darkScrim = DarkNavigationScrim,
+                    ) {
+                        darkTheme
+                    },
                 )
 
-                val background = if (darkTheme) DarkNaturePalette.cream else LightNaturePalette.cream
-                window.setBackgroundDrawable(background.toArgb().toDrawable())
+                val background = if (darkTheme) {
+                    DarkNaturePalette.cream
+                } else {
+                    LightNaturePalette.cream
+                }
 
-                onDispose { }
+                window.setBackgroundDrawable(
+                    background
+                        .toArgb()
+                        .toDrawable(),
+                )
+
+                onDispose {
+                    // No cleanup is required.
+                }
             }
 
             CampusExplorerTheme(
                 darkTheme = darkTheme,
-                dynamicColor = settings.wallpaperColors
+                dynamicColor = settings.wallpaperColors,
             ) {
-                CompositionLocalProvider(LocalAppSettings provides settings) {
+                CompositionLocalProvider(
+                    LocalAppSettings provides settings,
+                ) {
                     CampusExplorerApp()
                 }
             }
@@ -174,24 +253,47 @@ fun CampusExplorerApp() {
         }
     }
 
+    /*
+     * AccountRepository can send messages such as login,
+     * signup, or profile errors. Display them in the app's
+     * shared snackbar.
+     */
     LaunchedEffect(Unit) {
-        AccountRepository.notices.collect {
-            snackbar.showSnackbar(it)
+        AccountRepository.notices.collect { notice ->
+            snackbar.showSnackbar(notice)
         }
     }
 
-    // The map's "All users' pins" switch and whether its pin list is open. Both are also in
-    // Settings, and are remembered for next time.
+    /*
+     * The map's "All users' pins" switch and whether its pin
+     * list is open are saved in Settings.
+     */
     val settings = LocalAppSettings.current
+
     val showAllPins = settings.mapShowAllPins
-    val setShowAllPins: (Boolean) -> Unit = { on ->
-        SettingsStore.update { it.copy(mapShowAllPins = on) }
-    }
-    val mapPinListOpen = settings.mapPinListOpen
-    val setMapPinListOpen: (Boolean) -> Unit = { open ->
-        SettingsStore.update { it.copy(mapPinListOpen = open) }
+
+    val setShowAllPins: (Boolean) -> Unit = { show ->
+        SettingsStore.update { currentSettings ->
+            currentSettings.copy(
+                mapShowAllPins = show,
+            )
+        }
     }
 
+    val mapPinListOpen = settings.mapPinListOpen
+
+    val setMapPinListOpen: (Boolean) -> Unit = { open ->
+        SettingsStore.update { currentSettings ->
+            currentSettings.copy(
+                mapPinListOpen = open,
+            )
+        }
+    }
+
+    /*
+     * These values allow one feature to open another feature
+     * with a specific post or photo selected.
+     */
     var feedFocusPostId by rememberSaveable {
         mutableStateOf<String?>(null)
     }
@@ -204,8 +306,15 @@ fun CampusExplorerApp() {
         mutableStateOf<String?>(null)
     }
 
-    val session by AccountRepository.session.collectAsStateWithLifecycle()
+    val session by AccountRepository
+        .session
+        .collectAsStateWithLifecycle()
 
+    /*
+     * Guests have a Firebase anonymous UID, but social
+     * functionality is only loaded for users who have
+     * completed account creation.
+     */
     val accountUid = session.uid?.takeIf {
         session.hasAccount
     }
@@ -216,82 +325,127 @@ fun CampusExplorerApp() {
         } else {
             SocialRepository.observeMySocial(accountUid)
         }
-    }.collectAsStateWithLifecycle(MySocial())
+    }.collectAsStateWithLifecycle(
+        initialValue = MySocial(),
+    )
 
     val chats by remember(accountUid) {
         if (accountUid == null) {
-            flowOf(emptyList<ChatSummary>())
+            flowOf(
+                emptyList<ChatSummary>(),
+            )
         } else {
-            ChatRepository.observeChats(accountUid).catch {
-                emit(emptyList())
-            }
+            ChatRepository
+                .observeChats(accountUid)
+                .catch {
+                    emit(
+                        emptyList(),
+                    )
+                }
         }
-    }.collectAsStateWithLifecycle(emptyList<ChatSummary>())
+    }.collectAsStateWithLifecycle(
+        initialValue = emptyList<ChatSummary>(),
+    )
 
     CompositionLocalProvider(
         LocalSession provides session,
         LocalSocial provides social,
-        LocalChats provides chats
+        LocalChats provides chats,
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             snackbarHost = {
-                SnackbarHost(snackbar)
+                SnackbarHost(
+                    hostState = snackbar,
+                )
             },
             bottomBar = {
+                /*
+                 * This is the older two-tab interface.
+                 * The Nature Quest interface supplies its own
+                 * customizable navigation bar.
+                 */
                 if (!USE_NATURE_QUEST_UI) {
                     NavigationBar {
                         Tab.entries.forEach { item ->
                             NavigationBarItem(
                                 selected = tab == item,
-                                onClick = { tab = item },
+                                onClick = {
+                                    tab = item
+                                },
                                 icon = {
                                     Icon(
-                                        painterResource(item.icon),
-                                        contentDescription = null
+                                        painter = painterResource(
+                                            id = item.icon,
+                                        ),
+                                        contentDescription = null,
                                     )
                                 },
                                 label = {
-                                    Text(item.label)
-                                }
+                                    Text(
+                                        text = item.label,
+                                    )
+                                },
                             )
                         }
                     }
                 }
-            }
+            },
         ) { innerPadding ->
             if (USE_NATURE_QUEST_UI) {
-                NatureQuestScreen(startFeature = settings.startScreen) { destination ->
-                    val nav = LocalNavigator.current
+                NatureQuestScreen(
+                    startFeature = settings.startScreen,
+                ) { destination ->
+                    val navigator = LocalNavigator.current
 
+                    /*
+                     * Open the feed and focus one particular post.
+                     */
                     val viewPost: (String) -> Unit = { postId ->
                         feedFocusPostId = postId
-                        nav.open(Feature.Feed)
+                        navigator.open(Feature.Feed)
                     }
 
+                    /*
+                     * Open the feed editor with a photo selected.
+                     * Posting requires a completed account.
+                     */
                     val createPost: (NaturePhoto) -> Unit = { photo ->
-                        nav.withAccount(session, "post to the feed") {
+                        navigator.withAccount(
+                            session = session,
+                            reason = "post to the feed",
+                        ) {
                             feedComposePhotoId = photo.id
-                            nav.open(Feature.Feed)
+                            navigator.open(Feature.Feed)
                         }
                     }
 
+                    /*
+                     * Open the map and focus the photo connected
+                     * to a feed post.
+                     */
                     val viewOnMap: (FeedPost) -> Unit = { post ->
                         if (post.uid != session.uid) {
                             setShowAllPins(true)
                         }
 
                         mapFocusPhotoId = post.photoId
-                        nav.open(Feature.Map)
+                        navigator.open(Feature.Map)
                     }
 
+                    /*
+                     * Profiles and chats are special destinations.
+                     * All other destinations correspond to a Feature.
+                     */
                     val feature = when (destination) {
                         is Destination.Profile -> {
                             ProfileScreen(
                                 uid = destination.uid,
                                 onMessage = showMessage,
-                                onOpenPost = { viewPost(it.id) },
-                                modifier = Modifier.fillMaxSize()
+                                onOpenPost = { post ->
+                                    viewPost(post.id)
+                                },
+                                modifier = Modifier.fillMaxSize(),
                             )
 
                             return@NatureQuestScreen
@@ -301,102 +455,165 @@ fun CampusExplorerApp() {
                             ChatScreen(
                                 otherUid = destination.uid,
                                 onMessage = showMessage,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize(),
                             )
 
                             return@NatureQuestScreen
                         }
 
-                        is Destination.Screen -> destination.feature
-                        Destination.Home -> return@NatureQuestScreen
+                        is Destination.Screen -> {
+                            destination.feature
+                        }
+
+                        Destination.Home -> {
+                            return@NatureQuestScreen
+                        }
                     }
 
+                    /*
+                     * Display the screen associated with the
+                     * selected home-screen feature.
+                     */
                     when (feature) {
-                        Feature.Account -> AccountScreen(
-                            onMessage = showMessage,
-                            onOpenPost = { viewPost(it.id) },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Account -> {
+                            AccountScreen(
+                                onMessage = showMessage,
+                                onOpenPost = { post ->
+                                    viewPost(post.id)
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
 
-                        Feature.Friends -> FriendScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Friends -> {
+                            FriendScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
 
-                        Feature.Messages -> MessagesScreen(
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Messages -> {
+                            MessagesScreen(
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
 
-                        Feature.Map -> MapScreen(
-                            showAllPins = showAllPins,
-                            onShowAllPinsChange = setShowAllPins,
-                            pinListOpen = mapPinListOpen,
-                            onPinListOpenChange = setMapPinListOpen,
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            onViewPost = viewPost,
-                            onCreatePost = createPost,
-                            focusPhotoId = mapFocusPhotoId,
-                            onFocusHandled = { mapFocusPhotoId = null }
-                        )
+                        Feature.Map -> {
+                            MapScreen(
+                                showAllPins = showAllPins,
+                                onShowAllPinsChange =
+                                    setShowAllPins,
+                                pinListOpen = mapPinListOpen,
+                                onPinListOpenChange =
+                                    setMapPinListOpen,
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                onViewPost = viewPost,
+                                onCreatePost = createPost,
+                                focusPhotoId = mapFocusPhotoId,
+                                onFocusHandled = {
+                                    mapFocusPhotoId = null
+                                },
+                            )
+                        }
 
-                        Feature.Camera -> CameraScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            onPostToFeed = if (session.hasAccount) {
-                                { photoId ->
-                                    feedComposePhotoId = photoId
-                                    nav.open(Feature.Feed)
-                                }
-                            } else {
-                                null
-                            }
-                        )
+                        Feature.Camera -> {
+                            CameraScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                onPostToFeed =
+                                    if (session.hasAccount) {
+                                        { photoId ->
+                                            feedComposePhotoId =
+                                                photoId
 
-                        Feature.Gallery -> GalleryScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            onViewPost = viewPost,
-                            onCreatePost = createPost
-                        )
+                                            navigator.open(
+                                                Feature.Feed,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                            )
+                        }
 
-                        Feature.Feed -> FeedScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            focusPostId = feedFocusPostId,
-                            onFocusHandled = { feedFocusPostId = null },
-                            composePhotoId = feedComposePhotoId,
-                            onComposeHandled = { feedComposePhotoId = null },
-                            onViewOnMap = viewOnMap
-                        )
+                        Feature.Gallery -> {
+                            GalleryScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                onViewPost = viewPost,
+                                onCreatePost = createPost,
+                            )
+                        }
 
-                        Feature.Learn -> LearnScreen(
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Feed -> {
+                            FeedScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                focusPostId = feedFocusPostId,
+                                onFocusHandled = {
+                                    feedFocusPostId = null
+                                },
+                                composePhotoId =
+                                    feedComposePhotoId,
+                                onComposeHandled = {
+                                    feedComposePhotoId = null
+                                },
+                                onViewOnMap = viewOnMap,
+                            )
+                        }
 
-                        Feature.Settings -> SettingsScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Learn -> {
+                            LearnScreen(
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
+                        Feature.Events -> {
+                            EventsScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
+                        Feature.Settings -> {
+                            SettingsScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             } else {
-                val contentModifier = Modifier.padding(innerPadding)
+                /*
+                 * Older interface retained for development.
+                 * It is not displayed while
+                 * USE_NATURE_QUEST_UI is true.
+                 */
+                val contentModifier = Modifier.padding(
+                    innerPadding,
+                )
 
                 when (tab) {
-                    Tab.Map -> MapScreen(
-                        showAllPins = showAllPins,
-                        onShowAllPinsChange = setShowAllPins,
-                        pinListOpen = mapPinListOpen,
-                        onPinListOpenChange = setMapPinListOpen,
-                        onMessage = showMessage,
-                        modifier = contentModifier
-                    )
+                    Tab.Map -> {
+                        MapScreen(
+                            showAllPins = showAllPins,
+                            onShowAllPinsChange =
+                                setShowAllPins,
+                            pinListOpen = mapPinListOpen,
+                            onPinListOpenChange =
+                                setMapPinListOpen,
+                            onMessage = showMessage,
+                            modifier = contentModifier,
+                        )
+                    }
 
-                    Tab.Camera -> CameraScreen(
-                        onMessage = showMessage,
-                        modifier = contentModifier
-                    )
+                    Tab.Camera -> {
+                        CameraScreen(
+                            onMessage = showMessage,
+                            modifier = contentModifier,
+                        )
+                    }
                 }
             }
         }

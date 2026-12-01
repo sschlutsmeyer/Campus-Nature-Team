@@ -43,6 +43,7 @@ import com.example.campusexplorer.ui.NatureQuestScreen
 import com.example.campusexplorer.ui.account.AccountScreen
 import com.example.campusexplorer.ui.account.ProfileScreen
 import com.example.campusexplorer.ui.camera.CameraScreen
+import com.example.campusexplorer.ui.events.EventsScreen
 import com.example.campusexplorer.ui.feed.FeedScreen
 import com.example.campusexplorer.ui.friends.FriendScreen
 import com.example.campusexplorer.ui.gallery.GalleryScreen
@@ -62,14 +63,24 @@ private enum class Tab(
     val label: String,
     @param:DrawableRes val icon: Int
 ) {
-    Map("Map", R.drawable.ic_map),
-    Camera("Camera", R.drawable.ic_camera)
+    Map(
+        label = "Map",
+        icon = R.drawable.ic_map
+    ),
+
+    Camera(
+        label = "Camera",
+        icon = R.drawable.ic_camera
+    )
 }
 
 class MainActivity : ComponentActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(
+        savedInstanceState: Bundle?
+    ) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
 
         setContent {
@@ -86,21 +97,21 @@ fun CampusExplorerApp() {
         mutableStateOf(Tab.Map)
     }
 
-    val snackbar = remember {
+    val snackbarHostState = remember {
         SnackbarHostState()
     }
 
-    val scope = rememberCoroutineScope()
+    val coroutineScope = rememberCoroutineScope()
 
     val showMessage: (String) -> Unit = { message ->
-        scope.launch {
-            snackbar.showSnackbar(message)
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(message)
         }
     }
 
     LaunchedEffect(Unit) {
-        AccountRepository.notices.collect {
-            snackbar.showSnackbar(it)
+        AccountRepository.notices.collect { notice ->
+            snackbarHostState.showSnackbar(notice)
         }
     }
 
@@ -124,7 +135,8 @@ fun CampusExplorerApp() {
         mutableStateOf<String?>(null)
     }
 
-    val session by AccountRepository.session.collectAsStateWithLifecycle()
+    val session by AccountRepository.session
+        .collectAsStateWithLifecycle()
 
     val accountUid = session.uid?.takeIf {
         session.hasAccount
@@ -134,19 +146,26 @@ fun CampusExplorerApp() {
         if (accountUid == null) {
             flowOf(MySocial())
         } else {
-            SocialRepository.observeMySocial(accountUid)
+            SocialRepository.observeMySocial(
+                me = accountUid
+            )
         }
-    }.collectAsStateWithLifecycle(MySocial())
+    }.collectAsStateWithLifecycle(
+        initialValue = MySocial()
+    )
 
     val chats by remember(accountUid) {
         if (accountUid == null) {
-            flowOf(emptyList<ChatSummary>())
+            flowOf(emptyList())
         } else {
-            ChatRepository.observeChats(accountUid).catch {
-                emit(emptyList())
-            }
+            ChatRepository.observeChats(accountUid)
+                .catch {
+                    emit(emptyList())
+                }
         }
-    }.collectAsStateWithLifecycle(emptyList<ChatSummary>())
+    }.collectAsStateWithLifecycle(
+        initialValue = emptyList<ChatSummary>()
+    )
 
     CompositionLocalProvider(
         LocalSession provides session,
@@ -156,7 +175,9 @@ fun CampusExplorerApp() {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             snackbarHost = {
-                SnackbarHost(snackbar)
+                SnackbarHost(
+                    hostState = snackbarHostState
+                )
             },
             bottomBar = {
                 if (!USE_NATURE_QUEST_UI) {
@@ -164,15 +185,21 @@ fun CampusExplorerApp() {
                         Tab.entries.forEach { item ->
                             NavigationBarItem(
                                 selected = tab == item,
-                                onClick = { tab = item },
+                                onClick = {
+                                    tab = item
+                                },
                                 icon = {
                                     Icon(
-                                        painterResource(item.icon),
-                                        contentDescription = null
+                                        painter = painterResource(
+                                            id = item.icon
+                                        ),
+                                        contentDescription = item.label
                                     )
                                 },
                                 label = {
-                                    Text(item.label)
+                                    Text(
+                                        text = item.label
+                                    )
                                 }
                             )
                         }
@@ -182,17 +209,20 @@ fun CampusExplorerApp() {
         ) { innerPadding ->
             if (USE_NATURE_QUEST_UI) {
                 NatureQuestScreen { destination ->
-                    val nav = LocalNavigator.current
+                    val navigator = LocalNavigator.current
 
                     val viewPost: (String) -> Unit = { postId ->
                         feedFocusPostId = postId
-                        nav.open(Feature.Feed)
+                        navigator.open(Feature.Feed)
                     }
 
                     val createPost: (NaturePhoto) -> Unit = { photo ->
-                        nav.withAccount(session, "post to the feed") {
+                        navigator.withAccount(
+                            session = session,
+                            reason = "post to the feed"
+                        ) {
                             feedComposePhotoId = photo.id
-                            nav.open(Feature.Feed)
+                            navigator.open(Feature.Feed)
                         }
                     }
 
@@ -202,7 +232,7 @@ fun CampusExplorerApp() {
                         }
 
                         mapFocusPhotoId = post.photoId
-                        nav.open(Feature.Map)
+                        navigator.open(Feature.Map)
                     }
 
                     val feature = when (destination) {
@@ -210,7 +240,9 @@ fun CampusExplorerApp() {
                             ProfileScreen(
                                 uid = destination.uid,
                                 onMessage = showMessage,
-                                onOpenPost = { viewPost(it.id) },
+                                onOpenPost = { post ->
+                                    viewPost(post.id)
+                                },
                                 modifier = Modifier.fillMaxSize()
                             )
 
@@ -227,91 +259,139 @@ fun CampusExplorerApp() {
                             return@NatureQuestScreen
                         }
 
-                        is Destination.Screen -> destination.feature
-                        Destination.Home -> return@NatureQuestScreen
+                        is Destination.Screen -> {
+                            destination.feature
+                        }
+
+                        Destination.Home -> {
+                            return@NatureQuestScreen
+                        }
                     }
 
                     when (feature) {
-                        Feature.Account -> AccountScreen(
-                            onMessage = showMessage,
-                            onOpenPost = { viewPost(it.id) },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Account -> {
+                            AccountScreen(
+                                onMessage = showMessage,
+                                onOpenPost = { post ->
+                                    viewPost(post.id)
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
 
-                        Feature.Friends -> FriendScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Friends -> {
+                            FriendScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
 
-                        Feature.Messages -> MessagesScreen(
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Messages -> {
+                            MessagesScreen(
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
 
-                        Feature.Map -> MapScreen(
-                            showAllPins = showAllPins,
-                            onShowAllPinsChange = { showAllPins = it },
-                            pinListOpen = mapPinListOpen,
-                            onPinListOpenChange = { mapPinListOpen = it },
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            onViewPost = viewPost,
-                            onCreatePost = createPost,
-                            focusPhotoId = mapFocusPhotoId,
-                            onFocusHandled = { mapFocusPhotoId = null }
-                        )
-
-                        Feature.Camera -> CameraScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            onPostToFeed = if (session.hasAccount) {
-                                { photoId ->
-                                    feedComposePhotoId = photoId
-                                    nav.open(Feature.Feed)
+                        Feature.Map -> {
+                            MapScreen(
+                                showAllPins = showAllPins,
+                                onShowAllPinsChange = { shouldShow ->
+                                    showAllPins = shouldShow
+                                },
+                                pinListOpen = mapPinListOpen,
+                                onPinListOpenChange = { isOpen ->
+                                    mapPinListOpen = isOpen
+                                },
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                onViewPost = viewPost,
+                                onCreatePost = createPost,
+                                focusPhotoId = mapFocusPhotoId,
+                                onFocusHandled = {
+                                    mapFocusPhotoId = null
                                 }
-                            } else {
-                                null
-                            }
-                        )
+                            )
+                        }
 
-                        Feature.Gallery -> GalleryScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            onViewPost = viewPost,
-                            onCreatePost = createPost
-                        )
+                        Feature.Camera -> {
+                            CameraScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                onPostToFeed = if (session.hasAccount) {
+                                    { photoId ->
+                                        feedComposePhotoId = photoId
+                                        navigator.open(Feature.Feed)
+                                    }
+                                } else {
+                                    null
+                                }
+                            )
+                        }
 
-                        Feature.Feed -> FeedScreen(
-                            onMessage = showMessage,
-                            modifier = Modifier.fillMaxSize(),
-                            focusPostId = feedFocusPostId,
-                            onFocusHandled = { feedFocusPostId = null },
-                            composePhotoId = feedComposePhotoId,
-                            onComposeHandled = { feedComposePhotoId = null },
-                            onViewOnMap = viewOnMap
-                        )
+                        Feature.Gallery -> {
+                            GalleryScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                onViewPost = viewPost,
+                                onCreatePost = createPost
+                            )
+                        }
 
-                        Feature.Learn -> LearnScreen(
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Feature.Feed -> {
+                            FeedScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize(),
+                                focusPostId = feedFocusPostId,
+                                onFocusHandled = {
+                                    feedFocusPostId = null
+                                },
+                                composePhotoId = feedComposePhotoId,
+                                onComposeHandled = {
+                                    feedComposePhotoId = null
+                                },
+                                onViewOnMap = viewOnMap
+                            )
+                        }
+
+                        Feature.Learn -> {
+                            LearnScreen(
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        Feature.Events -> {
+                            EventsScreen(
+                                onMessage = showMessage,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             } else {
                 val contentModifier = Modifier.padding(innerPadding)
 
                 when (tab) {
-                    Tab.Map -> MapScreen(
-                        showAllPins = showAllPins,
-                        onShowAllPinsChange = { showAllPins = it },
-                        pinListOpen = mapPinListOpen,
-                        onPinListOpenChange = { mapPinListOpen = it },
-                        onMessage = showMessage,
-                        modifier = contentModifier
-                    )
+                    Tab.Map -> {
+                        MapScreen(
+                            showAllPins = showAllPins,
+                            onShowAllPinsChange = { shouldShow ->
+                                showAllPins = shouldShow
+                            },
+                            pinListOpen = mapPinListOpen,
+                            onPinListOpenChange = { isOpen ->
+                                mapPinListOpen = isOpen
+                            },
+                            onMessage = showMessage,
+                            modifier = contentModifier
+                        )
+                    }
 
-                    Tab.Camera -> CameraScreen(
-                        onMessage = showMessage,
-                        modifier = contentModifier
-                    )
+                    Tab.Camera -> {
+                        CameraScreen(
+                            onMessage = showMessage,
+                            modifier = contentModifier
+                        )
+                    }
                 }
             }
         }

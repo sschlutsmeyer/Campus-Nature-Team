@@ -47,9 +47,20 @@ enum class Feature(
         emoji = "🔑",
         subtitle = "Your profile, friends, and followers",
         keywords = listOf(
-            "login", "log in", "sign in", "sign up", "account",
-            "profile", "view profile", "friends", "followers",
-            "following", "username", "password", "log out", "sign out"
+            "login",
+            "log in",
+            "sign in",
+            "sign up",
+            "account",
+            "profile",
+            "view profile",
+            "friends",
+            "followers",
+            "following",
+            "username",
+            "password",
+            "log out",
+            "sign out"
         )
     ),
 
@@ -57,21 +68,32 @@ enum class Feature(
         title = "Map",
         emoji = "🗺️",
         subtitle = "Explore nature",
-        keywords = listOf("pins", "location", "campus")
+        keywords = listOf(
+            "pins",
+            "location",
+            "campus"
+        )
     ),
 
     Camera(
         title = "Camera",
         emoji = "📷",
         subtitle = "Discover your next nature find",
-        keywords = listOf("photo", "picture", "cam")
+        keywords = listOf(
+            "photo",
+            "picture",
+            "cam"
+        )
     ),
 
     Feed(
         title = "Feed",
         emoji = "📰",
         subtitle = "See what others have found",
-        keywords = listOf("posts", "social")
+        keywords = listOf(
+            "posts",
+            "social"
+        )
     ),
 
     Friends(
@@ -79,7 +101,11 @@ enum class Feature(
         emoji = "🌳",
         subtitle = "Find people and keep in touch",
         keywords = listOf(
-            "friends", "people", "requests", "notes", "block"
+            "friends",
+            "people",
+            "requests",
+            "notes",
+            "block"
         )
     ),
 
@@ -88,7 +114,12 @@ enum class Feature(
         emoji = "💬",
         subtitle = "Chat with your friends",
         keywords = listOf(
-            "chat", "dm", "direct messages", "inbox", "friends", "text"
+            "chat",
+            "dm",
+            "direct messages",
+            "inbox",
+            "friends",
+            "text"
         )
     ),
 
@@ -96,7 +127,10 @@ enum class Feature(
         title = "Gallery",
         emoji = "🖼️",
         subtitle = "Browse your nature photos",
-        keywords = listOf("photos", "pictures")
+        keywords = listOf(
+            "photos",
+            "pictures"
+        )
     ),
 
     Learn(
@@ -104,7 +138,25 @@ enum class Feature(
         emoji = "📚",
         subtitle = "Discover plants and wildlife",
         keywords = listOf(
-            "species", "plants", "animals", "wildlife", "learn"
+            "species",
+            "plants",
+            "animals",
+            "wildlife",
+            "learn"
+        )
+    ),
+
+    Events(
+        title = "Events",
+        emoji = "📅",
+        subtitle = "Join nature events on campus",
+        keywords = listOf(
+            "events",
+            "activities",
+            "rsvp",
+            "volunteer",
+            "campus",
+            "nature walk"
         )
     )
 }
@@ -125,39 +177,81 @@ fun HomeScreen(
     val social = LocalSocial.current
     val chats = LocalChats.current
 
-    fun titleOf(feature: Feature) = when {
-        feature != Feature.Account -> feature.title
-        session.needsUsername -> "Finish Sign Up"
-        session.isLoggedIn -> "View Profile"
-        else -> feature.title.replace("/ ", "/\n")
+    fun titleOf(feature: Feature): String {
+        return when {
+            feature != Feature.Account -> {
+                feature.title
+            }
+
+            session.needsUsername -> {
+                "Finish Sign Up"
+            }
+
+            session.isLoggedIn -> {
+                "View Profile"
+            }
+
+            else -> {
+                feature.title.replace(
+                    oldValue = "/ ",
+                    newValue = "/\n"
+                )
+            }
+        }
     }
 
-    fun emojiOf(feature: Feature) =
-        if (feature == Feature.Account && session.isLoggedIn) {
+    fun emojiOf(feature: Feature): String {
+        return if (
+            feature == Feature.Account &&
+            session.isLoggedIn
+        ) {
             "👤"
         } else {
             feature.emoji
         }
+    }
 
-    fun badgeOf(feature: Feature) = when (feature) {
-        Feature.Messages -> chats.count {
-            it.unread && it.otherUid !in social.hidden
+    fun badgeOf(feature: Feature): Int {
+        return when (feature) {
+            Feature.Messages -> {
+                chats.count { chat ->
+                    chat.unread &&
+                            chat.otherUid !in social.hidden
+                }
+            }
+
+            Feature.Friends -> {
+                social.incomingRequests.count { request ->
+                    request.from !in social.hidden
+                }
+            }
+
+            else -> {
+                0
+            }
         }
-
-        Feature.Friends -> social.incomingRequests.count {
-            it.from !in social.hidden
-        }
-
-        else -> 0
     }
 
     val features = Feature.entries.filter { feature ->
         search.isEmpty() ||
                 titleOf(feature)
-                    .replace('\n', ' ')
-                    .contains(search, ignoreCase = true) ||
+                    .replace(
+                        oldChar = '\n',
+                        newChar = ' '
+                    )
+                    .contains(
+                        other = search,
+                        ignoreCase = true
+                    ) ||
+                feature.subtitle.contains(
+                    other = search,
+                    ignoreCase = true
+                ) ||
                 feature.keywords.any { keyword ->
-                    keyword.contains(search, ignoreCase = true)
+                    keyword.contains(
+                        other = search,
+                        ignoreCase = true
+                    )
                 }
     }
 
@@ -167,15 +261,19 @@ fun HomeScreen(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
         NatureNetworkHeader()
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         Text(
-            text = session.profile?.username?.let {
-                "Welcome, $it!"
+            text = session.profile?.username?.let { username ->
+                "Welcome, $username!"
             } ?: "Welcome, Guest!",
             modifier = Modifier.fillMaxWidth(),
             fontFamily = FontFamily.Serif,
@@ -185,21 +283,33 @@ fun HomeScreen(
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = { newQuery ->
+                query = newQuery
+            },
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
-                Text("Search features")
+                Text(
+                    text = "Search features"
+                )
             },
             leadingIcon = {
-                Text("🔍")
+                Text(
+                    text = "🔍"
+                )
             },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    TextButton(onClick = { query = "" }) {
+                    TextButton(
+                        onClick = {
+                            query = ""
+                        }
+                    ) {
                         Text(
                             text = "Clear",
                             color = Turquoise
@@ -219,19 +329,25 @@ fun HomeScreen(
             ),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Turquoise,
-                unfocusedBorderColor = Turquoise.copy(alpha = 0.5f),
+                unfocusedBorderColor = Turquoise.copy(
+                    alpha = 0.5f
+                ),
                 cursorColor = Turquoise,
                 focusedContainerColor = Color.White,
                 unfocusedContainerColor = Color.White
             )
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
         if (features.isEmpty()) {
             Text(
                 text = "No features match \"$search\"",
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(
+                    top = 24.dp
+                ),
                 color = CampusRed,
                 textAlign = TextAlign.Center
             )
@@ -241,17 +357,24 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                horizontalArrangement =
+                    Arrangement.spacedBy(16.dp),
+                verticalArrangement =
+                    Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(
+                    bottom = 16.dp
+                )
             ) {
                 items(
                     items = features,
-                    key = { it.name }
+                    key = { feature ->
+                        feature.name
+                    }
                 ) { feature ->
                     FeatureTile(
                         title = titleOf(feature),
                         emoji = emojiOf(feature),
+                        subtitle = feature.subtitle,
                         badge = badgeOf(feature),
                         onClick = {
                             focusManager.clearFocus()
@@ -298,7 +421,8 @@ private fun NatureNetworkHeader() {
                     horizontal = 38.dp,
                     vertical = 24.dp
                 ),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment =
+                Alignment.CenterHorizontally
         ) {
             Text(
                 text = "Nature Network",
@@ -310,7 +434,9 @@ private fun NatureNetworkHeader() {
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(
+                modifier = Modifier.height(6.dp)
+            )
 
             Text(
                 text = "CSU Channel Islands",
@@ -329,7 +455,9 @@ private fun NatureNetworkHeader() {
 private fun HeaderVines(
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier
+    ) {
         val inset = 19.dp.toPx()
         val top = 12.dp.toPx()
         val bottom = size.height - top
@@ -337,7 +465,11 @@ private fun HeaderVines(
         val leafWidth = 5.dp.toPx()
 
         for (side in 0..1) {
-            val direction = if (side == 0) 1f else -1f
+            val direction = if (side == 0) {
+                1f
+            } else {
+                -1f
+            }
 
             val baseX = if (side == 0) {
                 inset
@@ -346,32 +478,41 @@ private fun HeaderVines(
             }
 
             val stem = Path().apply {
-                moveTo(baseX, bottom)
+                moveTo(
+                    x = baseX,
+                    y = bottom
+                )
 
                 cubicTo(
-                    baseX - direction * 8.dp.toPx(),
-                    size.height * 0.65f,
-                    baseX + direction * 8.dp.toPx(),
-                    size.height * 0.35f,
-                    baseX,
-                    top
+                    x1 = baseX -
+                            direction * 8.dp.toPx(),
+                    y1 = size.height * 0.65f,
+                    x2 = baseX +
+                            direction * 8.dp.toPx(),
+                    y2 = size.height * 0.35f,
+                    x3 = baseX,
+                    y3 = top
                 )
             }
 
             drawPath(
                 path = stem,
                 color = Turquoise,
-                style = Stroke(width = 2.dp.toPx())
+                style = Stroke(
+                    width = 2.dp.toPx()
+                )
             )
 
             for (index in 1..5) {
-                val y = top + (bottom - top) * index / 6f
+                val y = top +
+                        (bottom - top) * index / 6f
 
-                val leafDirection = if (index % 2 == 0) {
-                    direction
-                } else {
-                    -direction
-                }
+                val leafDirection =
+                    if (index % 2 == 0) {
+                        direction
+                    } else {
+                        -direction
+                    }
 
                 val start = Offset(
                     x = baseX,
@@ -379,25 +520,30 @@ private fun HeaderVines(
                 )
 
                 val tip = Offset(
-                    x = baseX + leafDirection * leafLength,
+                    x = baseX +
+                            leafDirection * leafLength,
                     y = y - leafLength
                 )
 
                 val leaf = Path().apply {
-                    moveTo(start.x, start.y)
-
-                    quadraticTo(
-                        start.x + leafDirection * leafWidth,
-                        tip.y,
-                        tip.x,
-                        tip.y
+                    moveTo(
+                        x = start.x,
+                        y = start.y
                     )
 
                     quadraticTo(
-                        tip.x,
-                        start.y,
-                        start.x,
-                        start.y
+                        x1 = start.x +
+                                leafDirection * leafWidth,
+                        y1 = tip.y,
+                        x2 = tip.x,
+                        y2 = tip.y
+                    )
+
+                    quadraticTo(
+                        x1 = tip.x,
+                        y1 = start.y,
+                        x2 = start.x,
+                        y2 = start.y
                     )
 
                     close()
@@ -413,7 +559,9 @@ private fun HeaderVines(
                         color = CampusRed,
                         radius = 2.5.dp.toPx(),
                         center = Offset(
-                            x = baseX - leafDirection * 5.dp.toPx(),
+                            x = baseX -
+                                    leafDirection *
+                                    5.dp.toPx(),
                             y = y + 3.dp.toPx()
                         )
                     )
@@ -427,6 +575,7 @@ private fun HeaderVines(
 private fun FeatureTile(
     title: String,
     emoji: String,
+    subtitle: String,
     badge: Int,
     onClick: () -> Unit
 ) {
@@ -444,17 +593,23 @@ private fun FeatureTile(
                     color = Turquoise,
                     shape = tileShape
                 )
-                .clickable(onClick = onClick)
+                .clickable(
+                    onClick = onClick
+                )
                 .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            horizontalAlignment =
+                Alignment.CenterHorizontally,
+            verticalArrangement =
+                Arrangement.Center
         ) {
             Text(
                 text = emoji,
-                fontSize = 44.sp
+                fontSize = 42.sp
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(
+                modifier = Modifier.height(6.dp)
+            )
 
             Text(
                 text = title,
@@ -463,6 +618,18 @@ private fun FeatureTile(
                 fontWeight = FontWeight.Bold,
                 color = Turquoise,
                 textAlign = TextAlign.Center
+            )
+
+            Spacer(
+                modifier = Modifier.height(4.dp)
+            )
+
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = LeafGreen,
+                textAlign = TextAlign.Center,
+                lineHeight = 15.sp
             )
         }
 

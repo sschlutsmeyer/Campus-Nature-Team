@@ -25,6 +25,9 @@ import com.example.campusexplorer.data.LearnGroup
 import com.example.campusexplorer.data.LearnPlace
 import com.example.campusexplorer.data.LearnSort
 import com.example.campusexplorer.ui.LightGreen
+import com.example.campusexplorer.ui.OutlineGray
+import com.example.campusexplorer.ui.PageBackground
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -78,7 +81,7 @@ internal fun LearnFilters(
         sheetState = sheetState,
         modifier = Modifier.fillMaxHeight(0.92f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = Color.White,
+        containerColor = PageBackground,
         contentColor = LearnText,
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -118,8 +121,8 @@ internal fun LearnFilters(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = if (draftPlaceId == null) LightGreen else Color.White,
-                    border = BorderStroke(1.dp, if (draftPlaceId == null) Turquoise else Color.LightGray),
+                    color = if (draftPlaceId == null) LightGreen else PageBackground,
+                    border = BorderStroke(1.dp, if (draftPlaceId == null) Turquoise else OutlineGray),
                 ) {
                     Row(
                         Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -127,7 +130,7 @@ internal fun LearnFilters(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("Worldwide", color = LearnText, fontWeight = FontWeight.SemiBold)
-                            Text("Explore species everywhere", color = Color.DarkGray, fontSize = 12.sp)
+                            Text("Explore species everywhere", color = SubtleText, fontSize = 12.sp)
                         }
                         RadioButton(
                             selected = draftPlaceId == null,
@@ -197,7 +200,7 @@ internal fun LearnFilters(
                 when {
                     locationQuery.isBlank() -> Unit
                     locationQuery.trim().length < 2 -> {
-                        Text("Enter at least 2 characters.", color = Color.DarkGray, fontSize = 12.sp)
+                        Text("Enter at least 2 characters.", color = SubtleText, fontSize = 12.sp)
                     }
                     searching -> {
                         Row(verticalAlignment = Alignment.CenterVertically,
@@ -205,19 +208,19 @@ internal fun LearnFilters(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp), color = Turquoise, strokeWidth = 2.dp,
                             )
-                            Text("Searching locations…", color = Color.DarkGray, fontSize = 12.sp)
+                            Text("Searching locations…", color = SubtleText, fontSize = 12.sp)
                         }
                     }
                     searchError != null -> {
-                        Text(searchError.orEmpty(), color = Color.DarkGray, fontSize = 12.sp)
+                        Text(searchError.orEmpty(), color = SubtleText, fontSize = 12.sp)
                         TextButton(onClick = { retry++ }) { Text("Try again", color = Turquoise) }
                     }
                     locations.isEmpty() -> {
                         Text("No matching locations. Try a different place name.",
-                            color = Color.DarkGray, fontSize = 12.sp)
+                            color = SubtleText, fontSize = 12.sp)
                     }
                     else -> {
-                        Text("Choose a location", color = Color.DarkGray, fontSize = 12.sp)
+                        Text("Choose a location", color = SubtleText, fontSize = 12.sp)
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
                             items(locations, key = { it.id }) { place ->
                                 Surface(
@@ -228,7 +231,7 @@ internal fun LearnFilters(
                                         locations = emptyList()
                                         focus.clearFocus()
                                     },
-                                    color = Color.White,
+                                    color = PageBackground,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
@@ -311,9 +314,9 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, mo
         },
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (selected) Turquoise else Color.LightGray),
+        border = BorderStroke(1.dp, if (selected) Turquoise else OutlineGray),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.White,
+            containerColor = PageBackground,
             labelColor = LearnText,
             selectedContainerColor = LightGreen,
             selectedLabelColor = LearnText,

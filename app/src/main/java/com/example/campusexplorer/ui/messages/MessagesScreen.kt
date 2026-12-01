@@ -47,6 +47,8 @@ import com.example.campusexplorer.ui.LocalChats
 import com.example.campusexplorer.ui.LocalNavigator
 import com.example.campusexplorer.ui.LocalSession
 import com.example.campusexplorer.ui.LocalSocial
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.account.GuestNotice
 import com.example.campusexplorer.ui.account.UserAvatar
@@ -91,7 +93,7 @@ fun MessagesScreen(
     Column(
         modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(PageBackground)
     ) {
         Row(
             modifier = Modifier
@@ -123,7 +125,7 @@ fun MessagesScreen(
                 onClick = { picking = true },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Turquoise,
-                    contentColor = Color.White
+                    contentColor = OnTurquoise
                 ),
                 contentPadding = PaddingValues(
                     start = 14.dp,
@@ -202,7 +204,7 @@ fun MessagesScreen(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Turquoise,
-                        contentColor = Color.White
+                        contentColor = OnTurquoise
                     )
                 ) {
                     Text(
@@ -286,7 +288,7 @@ private fun ChatRow(
                         .background(CampusRed)
                         .border(
                             width = 2.dp,
-                            color = Color.White,
+                            color = PageBackground,
                             shape = CircleShape
                         )
                 )

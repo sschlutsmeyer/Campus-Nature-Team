@@ -56,6 +56,7 @@ import com.example.campusexplorer.ui.events.EventsScreen
 import com.example.campusexplorer.ui.feed.FeedScreen
 import com.example.campusexplorer.ui.friends.FriendScreen
 import com.example.campusexplorer.ui.gallery.GalleryScreen
+import com.example.campusexplorer.ui.trivia.TriviaScreen
 import com.example.campusexplorer.ui.learn.LearnScreen
 import com.example.campusexplorer.ui.map.MapScreen
 import com.example.campusexplorer.ui.messages.ChatScreen
@@ -561,6 +562,10 @@ fun CampusExplorerApp() {
                                 },
                                 onViewOnMap = viewOnMap,
                             )
+                        }
+
+                        Feature.Trivia -> {
+                            TriviaScreen(modifier = Modifier.fillMaxSize())
                         }
 
                         Feature.Learn -> {

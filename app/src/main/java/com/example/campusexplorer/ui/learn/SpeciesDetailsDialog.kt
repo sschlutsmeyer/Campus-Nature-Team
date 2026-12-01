@@ -21,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campusexplorer.data.INaturalistRepository
 import com.example.campusexplorer.data.LearnSpecies
+import com.example.campusexplorer.ui.PageBackground
+import com.example.campusexplorer.ui.SoftFill
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -88,7 +91,7 @@ internal fun SpeciesDetailsDialog(
             topStart = 28.dp,
             topEnd = 28.dp
         ),
-        containerColor = Color.White,
+        containerColor = PageBackground,
         contentColor = LearnText,
         scrimColor = Color.Black.copy(alpha = 0.4f)
     ) {
@@ -131,14 +134,14 @@ internal fun SpeciesDetailsDialog(
                     modifier = Modifier
                         .size(40.dp)
                         .background(
-                            Color(0xFFF0F2F0),
+                            SoftFill,
                             CircleShape
                         )
                 ) {
                     Icon(
                         imageVector = SpeciesCloseIcon,
                         contentDescription = "Close species details",
-                        tint = Color.DarkGray
+                        tint = SubtleText
                     )
                 }
             }

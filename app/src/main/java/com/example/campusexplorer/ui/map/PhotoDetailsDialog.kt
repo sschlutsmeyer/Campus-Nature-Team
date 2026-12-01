@@ -33,6 +33,12 @@ import com.example.campusexplorer.data.PostRepository
 import com.example.campusexplorer.ui.CampusRed
 import com.example.campusexplorer.ui.LightGreen
 import com.example.campusexplorer.ui.LocalNavigator
+import com.example.campusexplorer.ui.NatureMuted
+import com.example.campusexplorer.ui.NatureText
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
+import com.example.campusexplorer.ui.SoftFill
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.account.UserAvatar
 import com.example.campusexplorer.ui.account.rememberDisplayName
@@ -151,8 +157,8 @@ fun PhotoDetailsDialog(
         // Keep the sheet open until a save/delete operation has finished.
         confirmValueChange = { value -> value != SheetValue.Hidden || !currentBusy },
     )
-    val pinText = Color(0xFF294C39)
-    val mutedText = Color(0xFF65756C)
+    val pinText = NatureText
+    val mutedText = NatureMuted
     val actionsEnabled = !busy && !closing
 
     ModalBottomSheet(
@@ -160,7 +166,7 @@ fun PhotoDetailsDialog(
         sheetState = sheetState,
         modifier = Modifier.fillMaxHeight(0.9f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = Color.White,
+        containerColor = PageBackground,
         contentColor = pinText,
         scrimColor = Color.Black.copy(alpha = 0.4f),
     ) {
@@ -192,9 +198,9 @@ fun PhotoDetailsDialog(
                         }
                     },
                     modifier = Modifier.size(40.dp)
-                        .background(Color(0xFFF0F2F0), CircleShape),
+                        .background(SoftFill, CircleShape),
                 ) {
-                    Icon(CloseIcon, contentDescription = "Close pin details", tint = Color.DarkGray)
+                    Icon(CloseIcon, contentDescription = "Close pin details", tint = SubtleText)
                 }
             }
 
@@ -274,7 +280,7 @@ fun PhotoDetailsDialog(
                         onClick = { onDismiss(); onViewPost(currentPost.id) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Turquoise,
-                            contentColor = Color.White),
+                            contentColor = OnTurquoise),
                     ) { Text("View post") }
                 } else if (postChecked && currentPost == null && isOwner && onCreatePost != null) {
                     Button(
@@ -282,7 +288,7 @@ fun PhotoDetailsDialog(
                         onClick = { onDismiss(); onCreatePost(photo.copy(caption = displayedCaption)) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Turquoise,
-                            contentColor = Color.White),
+                            contentColor = OnTurquoise),
                     ) { Text("Post to feed") }
                 }
 

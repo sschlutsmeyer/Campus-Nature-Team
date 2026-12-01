@@ -4,9 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -15,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -37,17 +42,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.campusexplorer.ui.feed.PlusIcon
+import com.example.campusexplorer.ui.settings.SettingsStore
 
-internal val Turquoise = Color(0xFF008C95)
-internal val CampusRed = Color(0xFFC6323A)
-internal val LeafGreen = Color(0xFF427A46)
-internal val Cream = Color(0xFFF7F8F2)
-internal val LightGreen = Color(0xFFE8F3EC)
+// The app's colors (Turquoise, CampusRed, and so on) are in NatureColors.kt.
+
 // Navigation icons require no additional icon dependencies.
 private val BackIcon: ImageVector = ImageVector.Builder(
     name = "Back",
@@ -119,17 +128,21 @@ private val HOME = Destination.Home.key()
 // a map pin's "View post" button opens the Feed, and a post's author opens their profile).
 @Composable
 fun NatureQuestScreen(
+
+    // The screen to open first (from Settings), with Home one step back. Null starts on Home.
+    startFeature: Feature? = null,
+
     content: @Composable (destination: Destination) -> Unit = { destination ->
         if (destination is Destination.Screen) FeaturePlaceholder(destination.feature)
     }
 ) {
     // Replace the whole list when navigating so Compose observes changes.
     var history by rememberSaveable {
-        mutableStateOf(listOf(HOME))
+        mutableStateOf(listOfNotNull(HOME, startFeature?.name))
     }
 
     var position by rememberSaveable {
-        mutableIntStateOf(0)
+        mutableIntStateOf(history.lastIndex)
     }
 
     val current = history[position]
@@ -170,27 +183,33 @@ fun NatureQuestScreen(
     // keep the screen above the keyboard.
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
-    Scaffold(
-        containerColor = Cream,
-        bottomBar = {
-            if (!keyboardOpen) {
-                NavigationBar(
-                    canGoBack = canGoBack,
-                    canGoForward = canGoForward,
-                    onBack = { position-- },
-                    onForward = { position++ },
-                    onHome = { open(HOME) }
-                )
-            }
-        }
-    ) { innerPadding ->
-        val contentModifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)
-            .consumeWindowInsets(innerPadding)
-            .imePadding()
+    // The screen showing now, so its bottom bar button can be highlighted.
+    val currentFeature = (destinationOf(current) as? Destination.Screen)?.feature
 
-        CompositionLocalProvider(LocalNavigator provides navigator) {
+    // Everything inside, including the bottom bar's long-press menu, can open screens.
+    CompositionLocalProvider(LocalNavigator provides navigator) {
+        Scaffold(
+            containerColor = Cream,
+            bottomBar = {
+                if (!keyboardOpen) {
+                    NavigationBar(
+                        canGoBack = canGoBack,
+                        canGoForward = canGoForward,
+                        onBack = { position-- },
+                        onForward = { position++ },
+                        onHome = { open(HOME) },
+                        currentFeature = currentFeature,
+                        onOpen = { open(it.name) }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            val contentModifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+
             when (val destination = destinationOf(current)) {
                 Destination.Home -> HomeScreen(
                     onFeatureSelected = { feature ->
@@ -253,79 +272,272 @@ fun NatureQuestScreen(
     }
 }
 
-// Back and forward on the left, home in the center.
+// The bottom bar, in two balanced halves split by a thin line: Back, Home, and Forward on the
+// left for getting around, and your quick access features (picked in Settings, or by
+// long-pressing a home square) on the right. Every button is the same size and each half spaces
+// its buttons evenly.
 @Composable
 private fun NavigationBar(
     canGoBack: Boolean,
     canGoForward: Boolean,
     onBack: () -> Unit,
     onForward: () -> Unit,
-    onHome: () -> Unit
+    onHome: () -> Unit,
+
+    // The screen showing now. Its quick access button is highlighted.
+    currentFeature: Feature?,
+    onOpen: (Feature) -> Unit
 ) {
+    val settings = LocalAppSettings.current
+    val showLabels = settings.quickAccessLabels
+
     Surface(
-        color = Color.White,
+        color = PageBackground,
         shadowElevation = 8.dp
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(
-                    horizontal = 20.dp,
-                    vertical = 10.dp
-                )
+                    horizontal = 8.dp,
+                    vertical = 8.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            // Getting around.
             Row(
-                modifier = Modifier.align(Alignment.CenterStart),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
+                BarButton(
+                    label = "Back",
+                    showLabel = showLabels,
+                    enabled = canGoBack,
                     onClick = onBack,
-                    enabled = canGoBack
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = BackIcon,
-                        contentDescription = "Back",
-                        tint = if (canGoBack) {
-                            Turquoise
-                        } else {
-                            Turquoise.copy(alpha = 0.3f)
-                        }
+                        contentDescription = null,
+                        tint = Turquoise
                     )
                 }
 
-                IconButton(
+                // Home stands out with a filled turquoise pill.
+                BarButton(
+                    label = "Home",
+                    showLabel = showLabels,
+                    onClick = onHome,
+                    pillColor = Turquoise,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = HomeIcon,
+                        contentDescription = null,
+                        tint = OnTurquoise,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                BarButton(
+                    label = "Forward",
+                    showLabel = showLabels,
+                    enabled = canGoForward,
                     onClick = onForward,
-                    enabled = canGoForward
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = ForwardIcon,
-                        contentDescription = "Forward",
-                        tint = if (canGoForward) {
-                            Turquoise
-                        } else {
-                            Turquoise.copy(alpha = 0.3f)
-                        }
+                        contentDescription = null,
+                        tint = Turquoise
                     )
                 }
             }
 
-            FilledIconButton(
-                onClick = onHome,
+            VerticalDivider(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(52.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Turquoise,
-                    contentColor = Color.White
-                )
+                    .height(if (showLabels) 44.dp else 32.dp)
+                    .padding(horizontal = 4.dp),
+                thickness = 1.5.dp,
+                color = OutlineGray
+            )
+
+            // Quick access.
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = HomeIcon,
-                    contentDescription = "Home",
-                    modifier = Modifier.size(26.dp)
+                if (settings.quickAccess.isEmpty()) {
+                    val nav = LocalNavigator.current
+
+                    // With nothing pinned yet, offer to pick some.
+                    BarButton(
+                        label = "Add",
+                        showLabel = showLabels,
+                        onClick = { nav.open(Feature.Settings) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = PlusIcon,
+                            contentDescription = null,
+                            tint = Turquoise
+                        )
+                    }
+                } else {
+                    settings.quickAccess.forEach { feature ->
+                        key(feature) {
+                            QuickAccessButton(
+                                feature = feature,
+                                selected = feature == currentFeature,
+                                showLabel = showLabels,
+                                onClick = { onOpen(feature) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// One button in the bottom bar: an icon in a pill, with a short name under it (unless names are
+// turned off in Settings). All bar buttons share this, so both halves of the bar match.
+@Composable
+private fun BarButton(
+    label: String,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+
+    // Behind the icon: Home's is turquoise, and the open screen's quick access button is green.
+    pillColor: Color = Color.Transparent,
+    selected: Boolean = false,
+
+    // A red number on the pill, like unread chats.
+    badge: Int = 0,
+    onLongClick: (() -> Unit)? = null,
+    icon: @Composable () -> Unit
+) {
+    // The bar has little room, so its names stay the same size when the text size setting (or
+    // the phone's font size) changes, instead of getting cut off.
+    val density = LocalDensity.current
+    val labelSize = with(density) { 11.dp.toSp() }
+    val labelLineHeight = with(density) { 13.dp.toSp() }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                enabled = enabled,
+                onClickLabel = null,
+                onLongClickLabel = if (onLongClick != null) "Bottom bar options" else null,
+                onLongClick = onLongClick,
+                onClick = onClick
+            )
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            }
+            .padding(vertical = 4.dp)
+            .alpha(if (enabled) 1f else 0.3f),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 32.dp)
+                .background(pillColor, RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.clearAndSetSemantics { }) {
+                icon()
+            }
+
+            if (badge > 0) {
+                CountBadge(
+                    count = badge,
+                    small = true,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 6.dp, y = (-4).dp)
                 )
             }
+        }
+
+        if (showLabel) {
+            Text(
+                text = label,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .clearAndSetSemantics { },
+                color = if (selected) Turquoise else NatureMuted,
+                fontSize = labelSize,
+                lineHeight = labelLineHeight,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+// A feature's button in the bottom bar: its emoji and a short name, plus a badge for unread chats
+// or friend requests. Long-press it to remove it or change the bar.
+@Composable
+private fun QuickAccessButton(
+    feature: Feature,
+    selected: Boolean,
+    showLabel: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val session = LocalSession.current
+    val nav = LocalNavigator.current
+    var menuOpen by remember { mutableStateOf(false) }
+
+    // Emoji are icons here, so they stay the same size when the text size changes.
+    val emojiSize = with(LocalDensity.current) { 22.dp.toSp() }
+
+    Box(modifier) {
+        BarButton(
+            label = feature.shortTitleFor(session),
+            showLabel = showLabel,
+            onClick = onClick,
+            onLongClick = { menuOpen = true },
+            pillColor = if (selected) LightGreen else Color.Transparent,
+            selected = selected,
+            badge = feature.badgeCount(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = feature.emojiFor(session),
+                fontSize = emojiSize
+            )
+        }
+
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("Remove from bottom bar") },
+                leadingIcon = { Text("✖️") },
+                onClick = {
+                    menuOpen = false
+                    SettingsStore.update { it.toggleQuickAccess(feature) }
+                }
+            )
+
+            DropdownMenuItem(
+                text = { Text("Customize bottom bar") },
+                leadingIcon = { Text(Feature.Settings.emoji) },
+                onClick = {
+                    menuOpen = false
+                    nav.open(Feature.Settings)
+                }
+            )
         }
     }
 }
@@ -336,8 +548,8 @@ fun FeaturePlaceholder(feature: Feature) {
     ViewPlaceholder(
         title = "${feature.emoji} ${feature.title}",
         subtitle = "${feature.subtitle}\n\nComing soon!",
-        background = Color(0xFFE4EEE2),
-        foreground = Color(0xFF294C39)
+        background = LightGreen,
+        foreground = NatureText
     )
 }
 
@@ -450,7 +662,7 @@ private fun NatureFrame(
                 .fillMaxSize()
                 .padding(18.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(Color.White)
+                .background(PageBackground)
         ) {
             content()
 
@@ -475,6 +687,9 @@ private fun NatureFrame(
 private fun VineDecoration(
     modifier: Modifier = Modifier
 ) {
+    // Read the theme's color here: the drawing code below can't.
+    val vineColor = LeafGreen
+
     Canvas(modifier = modifier) {
         val inset = 10.dp.toPx()
         val wave = 3.dp.toPx()
@@ -516,7 +731,7 @@ private fun VineDecoration(
 
                 drawPath(
                     path = stem,
-                    color = LeafGreen,
+                    color = vineColor,
                     style = Stroke(
                         width = 2.dp.toPx()
                     )
@@ -533,7 +748,7 @@ private fun VineDecoration(
                     }
 
                     drawOval(
-                        color = LeafGreen,
+                        color = vineColor,
                         topLeft = Offset(leafX, leafY),
                         size = Size(
                             leafWidth,

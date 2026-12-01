@@ -150,7 +150,10 @@ private fun ImportPhotoDialog(
     val scope = rememberCoroutineScope()
 
     var caption by remember { mutableStateOf("") }
-    var keepLocalCopy by remember { mutableStateOf(true) }
+
+    // Starts out as chosen in Settings.
+    val keepLocalCopyDefault = LocalAppSettings.current.keepLocalCopy
+    var keepLocalCopy by remember { mutableStateOf(keepLocalCopyDefault) }
     var saving by remember { mutableStateOf(false) }
 
     // Default to the photo's own location; otherwise where you are now.

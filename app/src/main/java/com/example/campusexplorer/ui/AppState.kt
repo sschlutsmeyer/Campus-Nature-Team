@@ -6,6 +6,7 @@ import com.example.campusexplorer.data.AccountRepository
 import com.example.campusexplorer.data.ChatSummary
 import com.example.campusexplorer.data.MySocial
 import com.example.campusexplorer.data.Session
+import com.example.campusexplorer.ui.settings.SettingsStore
 
 // App-wide state that many screens need. MainActivity provides the live values once, at the top of
 // the app, so screens can read them with LocalSession.current and so on.
@@ -18,6 +19,9 @@ val LocalSocial = compositionLocalOf { MySocial() }
 
 // Your chats, newest first. Empty for guests.
 val LocalChats = compositionLocalOf { emptyList<ChatSummary>() }
+
+// The Settings screen's choices (theme, home screen layout, bottom bar, and so on).
+val LocalAppSettings = compositionLocalOf { SettingsStore.settings.value }
 
 // Opens screens from anywhere in the app.
 val LocalNavigator = staticCompositionLocalOf { AppNavigator.None }

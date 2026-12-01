@@ -77,6 +77,8 @@ import com.example.campusexplorer.data.PostRepository
 import com.example.campusexplorer.ui.CampusRed
 import com.example.campusexplorer.ui.LightGreen
 import com.example.campusexplorer.ui.PhotoImage
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -210,7 +212,7 @@ fun CreatePostDialog(
         Surface(
             modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.9f),
             shape = RoundedCornerShape(24.dp),
-            color = Color.White,
+            color = PageBackground,
             contentColor = FeedText,
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -390,7 +392,7 @@ private fun CategorySelector(
                     label = { Text(category) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Turquoise,
-                        selectedLabelColor = Color.White,
+                        selectedLabelColor = OnTurquoise,
                     ),
                 )
             }
@@ -642,10 +644,10 @@ private fun PostForm(
             onClick = onPost,
             enabled = !posting && !pendingSpeciesSearch && !photoLoading && title.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
         ) {
             if (posting) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                CircularProgressIndicator(color = OnTurquoise, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Posting…")
             } else {

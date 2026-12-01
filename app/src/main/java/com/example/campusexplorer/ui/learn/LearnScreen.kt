@@ -77,8 +77,21 @@ fun LearnScreen(modifier: Modifier = Modifier) {
             it.name == filterPreferences.getString("group", null)
         } ?: LearnGroup.ALL)
     }
-    var showFilters by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // Inline controls apply immediately and retain the same saved filter keys.
+    fun saveFilters() {
+        val editor = filterPreferences.edit()
+            .putString("sort", sort.name)
+            .putString("group", group.name)
+        if (placeId == null) {
+            editor.remove("place_id").remove("place_name")
+        } else {
+            editor.putLong("place_id", requireNotNull(placeId))
+                .putString("place_name", placeName)
+        }
+        editor.apply()
+    }
 
     // The Species of the Day card can be turned off in Settings.
     val showDailySpecies = LocalAppSettings.current.showDailySpecies
@@ -182,9 +195,25 @@ fun LearnScreen(modifier: Modifier = Modifier) {
     val sorted = remember(rows, sort) { sortLearnSpecies(rows, sort) }
     Column(modifier.fillMaxSize().background(PageBackground).padding(12.dp)) {
         Text("Learn", color = LearnText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text("Explore the natural world", color = Turquoise, fontSize = 14.sp)
-        Text("Species data from iNaturalist", color = SubtleText, fontSize = 11.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+
+        LearnFilters(
+            sort = sort,
+            placeId = placeId,
+            placeName = placeName,
+            group = group,
+            onSortChange = {
+                sort = it
+                saveFilters()
+                scope.launch { listState.scrollToItem(0) }
+            },
+            onGroupChange = { group = it; saveFilters() },
+            onPlaceChange = { id, name ->
+                placeId = id
+                placeName = name
+                saveFilters()
+            },
+            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+        )
 
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 12.dp),
@@ -198,15 +227,9 @@ fun LearnScreen(modifier: Modifier = Modifier) {
                 }
             }
             item(key = "heading") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (query.isEmpty()) "Browse species" else "Search results",
-                        modifier = Modifier.weight(1f), color = LearnText,
-                        fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { focus.clearFocus(); showFilters = true }) {
-                        Text("Filters", color = Turquoise)
-                    }
-                }
-
+                Text(if (query.isEmpty()) "Browse species" else "Search results",
+                    modifier = Modifier.padding(vertical = 8.dp), color = LearnText,
+                    fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             }
             if (loading) {
                 item(key = "loading") { LoadingSpecies() }
@@ -264,27 +287,6 @@ fun LearnScreen(modifier: Modifier = Modifier) {
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = LearnText, unfocusedTextColor = LearnText,
                 focusedBorderColor = Turquoise, unfocusedBorderColor = Turquoise, cursorColor = Turquoise,
                 focusedContainerColor = PageBackground, unfocusedContainerColor = PageBackground))
-    }
-    if (showFilters) {
-        LearnFilters(sort, placeId, placeName, group, onDismiss = { showFilters = false },
-            onApply = { newSort, newPlaceId, newPlaceName, newGroup ->
-                sort = newSort
-                placeId = newPlaceId
-                placeName = newPlaceName
-                group = newGroup
-                // Persist only confirmed choices, so dismissing a draft does not save it.
-                val editor = filterPreferences.edit()
-                    .putString("sort", newSort.name)
-                    .putString("group", newGroup.name)
-                if (newPlaceId == null) {
-                    editor.remove("place_id").remove("place_name")
-                } else {
-                    editor.putLong("place_id", newPlaceId)
-                        .putString("place_name", newPlaceName)
-                }
-                editor.apply()
-                showFilters = false
-            })
     }
     selectedId?.let { id ->
         val initial = rows.firstOrNull { it.id == id } ?: daily?.takeIf { it.id == id }

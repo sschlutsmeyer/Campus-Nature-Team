@@ -179,24 +179,23 @@ fun FeedScreen(
     // Filter states for Issue #27 (Category, Date range / sort, and My Posts)
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     var selectedDateFilter by rememberSaveable { mutableStateOf("Newest") } // "Newest", "Oldest", "Today", "This Week"
-    var showOnlyMine by rememberSaveable { mutableStateOf(false) }
+    var showOnlyFollows by rememberSaveable { mutableStateOf(false) }
 
-    val filteredPosts = remember(posts, selectedCategory, selectedDateFilter, showOnlyMine, myUid) {
-        val now = System.currentTimeMillis()
+    val filteredPosts = remember(posts, selectedCategory, selectedDateFilter, showOnlyFollows, social.following) {        val now = System.currentTimeMillis()
         val oneDayMs = 24 * 60 * 60 * 1000L
         val oneWeekMs = 7 * oneDayMs
 
         posts.filter { post ->
             val matchesCategory = selectedCategory == "All" ||
                     post.category.equals(selectedCategory, ignoreCase = true)
-            val matchesOwner = !showOnlyMine || (myUid != null && post.uid == myUid)
+            val matchesFollows = !showOnlyFollows || (post.uid in social.following)
             val postTime = (post.photoTakenAt ?: post.createdAt)?.time ?: 0L
             val matchesDate = when (selectedDateFilter) {
                 "Today" -> (now - postTime) <= oneDayMs
                 "This Week" -> (now - postTime) <= oneWeekMs
                 else -> true
             }
-            matchesCategory && matchesOwner && matchesDate
+            matchesCategory && matchesFollows && matchesDate
         }.let { list ->
             if (selectedDateFilter == "Oldest") {
                 list.sortedBy { (it.photoTakenAt ?: it.createdAt)?.time ?: Long.MIN_VALUE }
@@ -231,7 +230,7 @@ fun FeedScreen(
     // With the usual "Newest" order, recent posts (from the last day) by people you follow come
     // first, then everything else.
     val dayAgo = System.currentTimeMillis() - FOLLOWING_FIRST_MS
-    val followingFirst = selectedDateFilter == "Newest" && !showOnlyMine
+    val followingFirst = selectedDateFilter == "Newest" && !showOnlyFollows
     val (followingPosts, otherPosts) = filteredPosts
         .filter { it.uid !in social.hidden }
         .partition {
@@ -255,11 +254,11 @@ fun FeedScreen(
 
         // The filters are hiding it: clear them, and this runs again with the post showing.
         if (index < 0 && posts.any { it.id == target } &&
-            (selectedCategory != "All" || selectedDateFilter != "Newest" || showOnlyMine)
+            (selectedCategory != "All" || selectedDateFilter != "Newest" || showOnlyFollows)
         ) {
             selectedCategory = "All"
             selectedDateFilter = "Newest"
-            showOnlyMine = false
+            showOnlyFollows = false
             return@LaunchedEffect
         }
         if (index < 0) {
@@ -322,8 +321,8 @@ fun FeedScreen(
             onCategoryChange = { selectedCategory = it },
             selectedDateFilter = selectedDateFilter,
             onDateFilterChange = { selectedDateFilter = it },
-            showOnlyMine = showOnlyMine,
-            onShowOnlyMineChange = { showOnlyMine = it },
+            showOnlyFollows = showOnlyFollows,
+            onshowOnlyFollowsChange = { showOnlyFollows = it },
             canFilterMine = myUid != null,
         )
 
@@ -409,7 +408,7 @@ fun FeedScreen(
                 // Show the newly published post, even if a previous filter would hide it.
                 selectedCategory = "All"
                 selectedDateFilter = "Newest"
-                showOnlyMine = false
+                showOnlyFollows = false
                 scrollToPostId = postId
                 onMessage("Posted to the feed!")
             },
@@ -502,8 +501,8 @@ private fun FeedFilterBar(
     onCategoryChange: (String) -> Unit,
     selectedDateFilter: String,
     onDateFilterChange: (String) -> Unit,
-    showOnlyMine: Boolean,
-    onShowOnlyMineChange: (Boolean) -> Unit,
+    showOnlyFollows: Boolean,
+    onshowOnlyFollowsChange: (Boolean) -> Unit,
     canFilterMine: Boolean,
 ) {
     val dateOptions = listOf("Newest", "Oldest", "Today", "This Week")
@@ -594,9 +593,9 @@ private fun FeedFilterBar(
         // My Observations toggle chip
         if (canFilterMine) {
             FilterChip(
-                selected = showOnlyMine,
-                onClick = { onShowOnlyMineChange(!showOnlyMine) },
-                label = { Text("My Observations") },
+                selected = showOnlyFollows,
+                onClick = { onshowOnlyFollowsChange(!showOnlyFollows) },
+                label = { Text("My Follows") },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = LightGreen,
                     selectedLabelColor = FeedText,

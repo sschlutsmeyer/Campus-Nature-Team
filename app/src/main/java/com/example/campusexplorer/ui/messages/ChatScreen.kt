@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,6 +77,9 @@ import com.example.campusexplorer.ui.LightGreen
 import com.example.campusexplorer.ui.LocalNavigator
 import com.example.campusexplorer.ui.LocalSession
 import com.example.campusexplorer.ui.LocalSocial
+import com.example.campusexplorer.ui.ChatBubble
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.account.GuestNotice
 import com.example.campusexplorer.ui.account.UserAvatar
@@ -99,7 +103,8 @@ private const val TAG = "ChatScreen"
 private const val GROUP_GAP_MS = 5 * 60 * 1000L
 
 // The other person's bubbles.
-private val TheirBubble = Color(0xFFEDF1EE)
+private val TheirBubble: Color
+    @Composable @ReadOnlyComposable get() = ChatBubble
 
 // Your direct messages with a friend: their name and picture at the top, the messages in bubbles
 // (yours on the right), and a box to write in at the bottom. Long-press a message to copy it, or to
@@ -203,7 +208,7 @@ fun ChatScreen(otherUid: String, onMessage: (String) -> Unit, modifier: Modifier
 
     var unsending by remember { mutableStateOf<ChatMessage?>(null) }
 
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(PageBackground)) {
 
         // Who you're talking to. Tap their name for their profile.
         Row(
@@ -296,7 +301,7 @@ fun ChatScreen(otherUid: String, onMessage: (String) -> Unit, modifier: Modifier
                     enabled = draft.isNotBlank(),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Turquoise,
-                        contentColor = Color.White,
+                        contentColor = OnTurquoise,
                         disabledContainerColor = LightGreen,
                         disabledContentColor = FeedMuted,
                     ),
@@ -360,7 +365,7 @@ private fun NotFriendsBar(otherUid: String, name: String, blocked: Boolean, hasP
             val sent = social.hasRequestTo(otherUid)
             Button(
                 enabled = !sent && !working,
-                colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Turquoise, contentColor = OnTurquoise),
                 onClick = {
                     working = true
                     scope.launch {
@@ -502,7 +507,7 @@ private fun MessageBubble(
             Box {
                 Text(
                     message.text,
-                    color = if (mine) Color.White else FeedText,
+                    color = if (mine) OnTurquoise else FeedText,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
                     modifier = Modifier

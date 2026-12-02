@@ -4,20 +4,27 @@ import android.text.format.DateUtils
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import com.example.campusexplorer.ui.NatureMuted
+import com.example.campusexplorer.ui.NatureText
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Date
 
 // Shared by the feed, its pop-ups, and the map.
 
-internal val FeedText = Color(0xFF294C39)
-internal val FeedMuted = Color(0xFF65756C)
+// Text colors for the current theme (dark green and gray-green in light mode).
+internal val FeedText: Color
+    @Composable @ReadOnlyComposable get() = NatureText
+internal val FeedMuted: Color
+    @Composable @ReadOnlyComposable get() = NatureMuted
 
 // "Just now", "5 minutes ago", "Yesterday", and so on.
 internal fun relativeTime(date: Date?): String {
@@ -36,15 +43,15 @@ internal fun userMessage(e: Throwable, fallback: String): String = when {
     else -> "$fallback Check your connection and try again."
 }
 
-// Text box colors for the feed's white pages, so text stays readable when the phone is in dark mode.
+// Text box colors for the feed's pages, so text stays readable in both light and dark mode.
 @Composable
 internal fun feedFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     focusedTextColor = FeedText,
     unfocusedTextColor = FeedText,
     disabledTextColor = FeedMuted,
-    focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color.White,
-    disabledContainerColor = Color.White,
+    focusedContainerColor = PageBackground,
+    unfocusedContainerColor = PageBackground,
+    disabledContainerColor = PageBackground,
     cursorColor = Turquoise,
     focusedBorderColor = Turquoise,
     unfocusedBorderColor = FeedMuted.copy(alpha = 0.5f),

@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.example.campusexplorer.data.INaturalistRepository
 import com.example.campusexplorer.data.LearnSpecies
 import com.example.campusexplorer.ui.LightGreen
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -62,7 +63,7 @@ internal fun SpeciesPhoto(species: LearnSpecies, imageModifier: Modifier, showCr
         }
         if (showCredit && !loading && !failed) {
             if (resolved != null) PhotoCredit(resolved)
-            else Text("No suitable photo found.", color = Color.DarkGray, fontSize = 11.sp,
+            else Text("No suitable photo found.", color = SubtleText, fontSize = 11.sp,
                 modifier = Modifier.padding(top = 4.dp))
         }
     }

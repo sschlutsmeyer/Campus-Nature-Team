@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- When the phone is in dark mode, the window is dark too while the app starts up.
+         (After that, MainActivity matches it to the Theme setting.) -->
+    <style name="Theme.CampusExplorer" parent="android:Theme.Material.NoActionBar" />
+</resources>

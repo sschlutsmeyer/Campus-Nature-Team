@@ -29,4 +29,16 @@ object LocalPhotoStore {
     suspend fun delete(context: Context, photoId: String) = withContext(Dispatchers.IO) {
         file(context, photoId).delete()
     }
+
+    // How many copies are saved, and how much space they take (in bytes). For Settings.
+    suspend fun usage(context: Context): Pair<Int, Long> = withContext(Dispatchers.IO) {
+        val files = File(context.filesDir, "photos").listFiles { file -> file.isFile }.orEmpty()
+        files.size to files.sumOf { it.length() }
+    }
+
+    // Removes every saved copy. The photos themselves stay in Firebase, and download again when
+    // they're next opened.
+    suspend fun deleteAll(context: Context) = withContext(Dispatchers.IO) {
+        File(context.filesDir, "photos").listFiles()?.forEach { it.delete() }
+    }
 }

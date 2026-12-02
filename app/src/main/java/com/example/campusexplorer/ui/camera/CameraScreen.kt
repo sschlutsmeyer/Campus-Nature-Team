@@ -52,7 +52,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.campusexplorer.data.CameraRoll
 import com.example.campusexplorer.data.LocalPhotoStore
@@ -60,6 +59,9 @@ import com.example.campusexplorer.data.LocationHelper
 import com.example.campusexplorer.data.PhotoRepository
 import com.example.campusexplorer.data.compressForUpload
 import com.example.campusexplorer.data.toUprightBitmap
+import com.example.campusexplorer.ui.LocalAppSettings
+import com.example.campusexplorer.ui.settings.KeepScreenOnIfEnabled
+import com.example.campusexplorer.ui.settings.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,10 +69,6 @@ import kotlinx.coroutines.withContext
 
 // Label for this file's messages in Logcat.
 private const val TAG = "CameraScreen"
-
-// Where the "Save to camera roll" choice is remembered.
-private const val PREFS = "camera"
-private const val PREF_CAMERA_ROLL = "save_to_camera_roll"
 
 // The Camera tab: asks for permission, shows the camera, then the review screen.
 @Composable
@@ -81,6 +79,9 @@ fun CameraScreen(
 ) {
 
     val context = LocalContext.current
+
+    // Stay awake while taking photos, if that's turned on in Settings.
+    KeepScreenOnIfEnabled()
 
     // Whether we can use the camera. Updating it redraws the screen.
     var hasCamera by remember { mutableStateOf(context.isGranted(Manifest.permission.CAMERA)) }
@@ -257,15 +258,16 @@ private fun PhotoReview(
     // The caption being typed.
     var caption by remember { mutableStateOf("") }
 
-    // Whether to also keep a copy of the photo on this phone.
-    var keepLocalCopy by remember { mutableStateOf(true) }
+    val settings = LocalAppSettings.current
 
-    // Whether to also add the photo to the phone's camera roll. Remembered for next time.
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var saveToCameraRoll by remember { mutableStateOf(prefs.getBoolean(PREF_CAMERA_ROLL, false)) }
+    // Whether to also keep a copy of the photo on this phone. Starts out as chosen in Settings.
+    var keepLocalCopy by remember { mutableStateOf(settings.keepLocalCopy) }
+
+    // Whether to also add the photo to the phone's camera roll. Remembered for next time
+    // (it's the same as the camera roll switch in Settings).
+    val saveToCameraRoll = settings.saveToCameraRoll
     val setSaveToCameraRoll = { on: Boolean ->
-        saveToCameraRoll = on
-        prefs.edit { putBoolean(PREF_CAMERA_ROLL, on) }
+        SettingsStore.update { it.copy(saveToCameraRoll = on) }
     }
 
     // Android 9 and older need storage permission for the camera roll. Untick the box if refused.

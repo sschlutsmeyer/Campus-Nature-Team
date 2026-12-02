@@ -82,6 +82,8 @@ import com.example.campusexplorer.ui.LocalNavigator
 import com.example.campusexplorer.ui.LocalSession
 import com.example.campusexplorer.ui.LocalSocial
 import com.example.campusexplorer.ui.PhotoImage
+import com.example.campusexplorer.ui.OnTurquoise
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.feed.CloseIcon
 import com.example.campusexplorer.ui.feed.FeedMuted
@@ -188,7 +190,7 @@ fun ProfileScreen(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        modifier = modifier.fillMaxSize().background(Color.White),
+        modifier = modifier.fillMaxSize().background(PageBackground),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
         contentPadding = PaddingValues(bottom = 16.dp),
@@ -533,10 +535,10 @@ private fun ProfileHeader(
                             .size(26.dp)
                             .clip(CircleShape)
                             .background(Turquoise)
-                            .border(2.dp, Color.White, CircleShape),
+                            .border(2.dp, PageBackground, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(PencilIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                        Icon(PencilIcon, contentDescription = null, tint = OnTurquoise, modifier = Modifier.size(14.dp))
                     }
                 }
             }
@@ -918,7 +920,7 @@ private fun FindPeopleDialog(onDismiss: () -> Unit, onOpenUser: (String) -> Unit
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+        Surface(shape = RoundedCornerShape(20.dp), color = PageBackground) {
             Column(Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 560.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp),

@@ -147,6 +147,13 @@ enum class Feature(
         ),
     ),
 
+    Trivia(
+        title = "Trivia",
+        emoji = "🧠",
+        subtitle = "Test your nature knowledge",
+        keywords = listOf("quiz", "questions", "animals", "plants", "game"),
+    ),
+
     Learn(
         title = "Learn",
         emoji = "📚",
@@ -305,7 +312,7 @@ fun HomeScreen(
 
     // A search looks through every feature,
     // even ones hidden from the home screen.
-    val features = if (search.isEmpty()) {
+    val features = (if (search.isEmpty()) {
         settings.homeFeatures
     } else {
         settings.homeOrder.filter { feature ->
@@ -319,6 +326,10 @@ fun HomeScreen(
                 )
             }
         }
+    }).sortedBy { feature ->
+        // New features may be appended after Settings in a previously saved order.
+        // Keep Settings last while preserving every other feature's relative order.
+        if (feature == Feature.Settings) 1 else 0
     }
 
     val open: (Feature) -> Unit = { feature ->

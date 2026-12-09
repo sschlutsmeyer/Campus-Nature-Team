@@ -587,6 +587,8 @@ fun CampusExplorerApp() {
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+
+                        Feature.Weather -> Unit
                     }
                 }
             } else {

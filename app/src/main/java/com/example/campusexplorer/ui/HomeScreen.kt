@@ -21,6 +21,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +44,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import com.example.campusexplorer.data.CampusWeather
+import com.example.campusexplorer.data.WeatherRepository
 import com.example.campusexplorer.data.Session
 import com.example.campusexplorer.ui.settings.HomeLayout
 import com.example.campusexplorer.ui.settings.QUICK_ACCESS_MAX
@@ -208,6 +222,23 @@ enum class Feature(
             "about",
         ),
     ),
+
+    Weather(
+        title = "Weather",
+        emoji = "\uD83C\uDF24\uFE0F",
+        subtitle = "Live CSUCI conditions and wildlife spotting forecast",
+        keywords = listOf(
+            "weather",
+            "forecast",
+            "temperature",
+            "wind",
+            "rain",
+            "sun",
+            "spotting",
+            "conditions",
+            "trails",
+        ),
+    ),
 }
 
 // The name on a feature's square.
@@ -299,6 +330,7 @@ fun HomeScreen(
         mutableStateOf("")
     }
 
+    var showWeatherDialog by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val settings = LocalAppSettings.current
     val session = LocalSession.current
@@ -334,7 +366,11 @@ fun HomeScreen(
 
     val open: (Feature) -> Unit = { feature ->
         focusManager.clearFocus()
-        onFeatureSelected(feature)
+        if (feature == Feature.Weather) {
+            showWeatherDialog = true
+        } else {
+            onFeatureSelected(feature)
+        }
     }
 
     Column(
@@ -475,6 +511,95 @@ fun HomeScreen(
             }
         }
     }
+
+    if (showWeatherDialog) {
+        CampusWeatherDialog(onDismiss = { showWeatherDialog = false })
+    }
+}
+
+@Composable
+private fun CampusWeatherDialog(onDismiss: () -> Unit) {
+    var weather by remember { mutableStateOf<CampusWeather?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var refreshTrigger by remember { mutableStateOf(0) }
+
+    LaunchedEffect(refreshTrigger) {
+        weather = null
+        failed = false
+        runCatching { WeatherRepository.fetchCampusWeather() }
+            .onSuccess { weather = it }
+            .onFailure { failed = true }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFFF3FAF7),
+        title = {
+            Text(
+                text = "🌤️ CSUCI Campus Weather",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0E7C6B)
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                when {
+                    weather != null -> {
+                        val data = weather!!
+                        Text(
+                            text = "${data.tempF}°F • ${data.condition}",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1F2937)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Wind: ${data.windMph} mph",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF4B5563)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Spotting Forecast",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF0E7C6B)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = data.spottingTip,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF374151)
+                        )
+                    }
+                    failed -> {
+                        Text(
+                            text = "Couldn't load campus weather right now. Check your connection and try again.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF6B7280)
+                        )
+                    }
+                    else -> {
+                        Text(
+                            text = "Loading live CSUCI weather...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF6B7280)
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { refreshTrigger++ }) {
+                Text("Refresh", color = Color(0xFF0E7C6B))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = Color(0xFF0E7C6B))
+            }
+        }
+    )
 }
 
 // Squares, two per row or three per row in compact mode.

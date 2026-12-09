@@ -33,6 +33,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.campusexplorer.data.*
 import com.example.campusexplorer.ui.LeafGreen
 import com.example.campusexplorer.ui.LightGreen
+import com.example.campusexplorer.ui.LocalAppSettings
+import com.example.campusexplorer.ui.NatureText
+import com.example.campusexplorer.ui.PageBackground
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -41,7 +45,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-internal val LearnText = Color(0xFF294C39)
+// Text color for the current theme (dark green in light mode).
+internal val LearnText: Color
+    @Composable @ReadOnlyComposable get() = NatureText
 
 @Composable
 fun LearnScreen(modifier: Modifier = Modifier) {
@@ -71,8 +77,24 @@ fun LearnScreen(modifier: Modifier = Modifier) {
             it.name == filterPreferences.getString("group", null)
         } ?: LearnGroup.ALL)
     }
-    var showFilters by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // Inline controls apply immediately and retain the same saved filter keys.
+    fun saveFilters() {
+        val editor = filterPreferences.edit()
+            .putString("sort", sort.name)
+            .putString("group", group.name)
+        if (placeId == null) {
+            editor.remove("place_id").remove("place_name")
+        } else {
+            editor.putLong("place_id", requireNotNull(placeId))
+                .putString("place_name", placeName)
+        }
+        editor.apply()
+    }
+
+    // The Species of the Day card can be turned off in Settings.
+    val showDailySpecies = LocalAppSettings.current.showDailySpecies
     var retry by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<LearnSpecies>>(emptyList()) }
     var total by remember { mutableLongStateOf(0) }
@@ -171,16 +193,32 @@ fun LearnScreen(modifier: Modifier = Modifier) {
     }
 
     val sorted = remember(rows, sort) { sortLearnSpecies(rows, sort) }
-    Column(modifier.fillMaxSize().background(Color.White).padding(12.dp)) {
+    Column(modifier.fillMaxSize().background(PageBackground).padding(12.dp)) {
         Text("Learn", color = LearnText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text("Explore the natural world", color = Turquoise, fontSize = 14.sp)
-        Text("Species data from iNaturalist", color = Color.DarkGray, fontSize = 11.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+
+        LearnFilters(
+            sort = sort,
+            placeId = placeId,
+            placeName = placeName,
+            group = group,
+            onSortChange = {
+                sort = it
+                saveFilters()
+                scope.launch { listState.scrollToItem(0) }
+            },
+            onGroupChange = { group = it; saveFilters() },
+            onPlaceChange = { id, name ->
+                placeId = id
+                placeName = name
+                saveFilters()
+            },
+            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+        )
 
         LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (query.isEmpty()) {
+            if (query.isEmpty() && showDailySpecies) {
                 item(key = "daily") {
                     DailySpeciesCard(daily, expanded, dailyLoading, dailyError,
                         onToggle = { expanded = !expanded },
@@ -189,15 +227,9 @@ fun LearnScreen(modifier: Modifier = Modifier) {
                 }
             }
             item(key = "heading") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (query.isEmpty()) "Browse species" else "Search results",
-                        modifier = Modifier.weight(1f), color = LearnText,
-                        fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { focus.clearFocus(); showFilters = true }) {
-                        Text("Filters", color = Turquoise)
-                    }
-                }
-
+                Text(if (query.isEmpty()) "Browse species" else "Search results",
+                    modifier = Modifier.padding(vertical = 8.dp), color = LearnText,
+                    fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             }
             if (loading) {
                 item(key = "loading") { LoadingSpecies() }
@@ -217,7 +249,7 @@ fun LearnScreen(modifier: Modifier = Modifier) {
                     SpeciesPhoto(species, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)), showCredit = false)
                     Column(Modifier.weight(1f)) {
                         Text(species.name, color = LearnText, fontWeight = FontWeight.SemiBold)
-                        Text(species.scientificName, color = Color.DarkGray,
+                        Text(species.scientificName, color = SubtleText,
                             fontSize = 12.sp, fontStyle = FontStyle.Italic)
                     }
                     Text("›", color = Turquoise, fontSize = 24.sp)
@@ -242,7 +274,7 @@ fun LearnScreen(modifier: Modifier = Modifier) {
                 }
             } else if (!loading && error == null && total > rows.size && !hasMore) {
                 item(key = "limit") { Text("Narrow your search or filters to explore more matches.",
-                    fontSize = 12.sp, color = Color.DarkGray) }
+                    fontSize = 12.sp, color = SubtleText) }
             }
         }
 
@@ -254,28 +286,7 @@ fun LearnScreen(modifier: Modifier = Modifier) {
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = LearnText, unfocusedTextColor = LearnText,
                 focusedBorderColor = Turquoise, unfocusedBorderColor = Turquoise, cursorColor = Turquoise,
-                focusedContainerColor = Color.White, unfocusedContainerColor = Color.White))
-    }
-    if (showFilters) {
-        LearnFilters(sort, placeId, placeName, group, onDismiss = { showFilters = false },
-            onApply = { newSort, newPlaceId, newPlaceName, newGroup ->
-                sort = newSort
-                placeId = newPlaceId
-                placeName = newPlaceName
-                group = newGroup
-                // Persist only confirmed choices, so dismissing a draft does not save it.
-                val editor = filterPreferences.edit()
-                    .putString("sort", newSort.name)
-                    .putString("group", newGroup.name)
-                if (newPlaceId == null) {
-                    editor.remove("place_id").remove("place_name")
-                } else {
-                    editor.putLong("place_id", newPlaceId)
-                        .putString("place_name", newPlaceName)
-                }
-                editor.apply()
-                showFilters = false
-            })
+                focusedContainerColor = PageBackground, unfocusedContainerColor = PageBackground))
     }
     selectedId?.let { id ->
         val initial = rows.firstOrNull { it.id == id } ?: daily?.takeIf { it.id == id }
@@ -334,12 +345,12 @@ internal fun PhotoCredit(photo: LearnPhoto) {
     }
     if (showCredit) {
         AlertDialog(
-            onDismissRequest = { showCredit = false }, containerColor = Color.White,
+            onDismissRequest = { showCredit = false }, containerColor = PageBackground,
             title = { Text("Photo credit", color = LearnText) },
             text = { Column {
                 Text(photo.attribution, color = LearnText)
-                Text("License: ${photo.license}", color = Color.DarkGray, modifier = Modifier.padding(top = 8.dp))
-                Text("Display: cropped to fit.", color = Color.DarkGray, modifier = Modifier.padding(top = 8.dp))
+                Text("License: ${photo.license}", color = SubtleText, modifier = Modifier.padding(top = 8.dp))
+                Text("Display: cropped to fit.", color = SubtleText, modifier = Modifier.padding(top = 8.dp))
             } },
             dismissButton = { TextButton(onClick = { runCatching { uriHandler.openUri(photo.pageUrl) } }) {
                 Text("View source", color = Turquoise)

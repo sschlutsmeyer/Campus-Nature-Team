@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.sp
 import com.example.campusexplorer.data.INaturalistRepository
 import com.example.campusexplorer.data.LearnFacts
 import com.example.campusexplorer.data.LearnSpecies
+import com.example.campusexplorer.ui.SubtleText
 import com.example.campusexplorer.ui.Turquoise
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -45,13 +46,13 @@ internal fun SpeciesQuickFacts(species: LearnSpecies) {
             loading -> CircularProgressIndicator(color = Turquoise,
                 modifier = Modifier.padding(top = 8.dp).size(18.dp), strokeWidth = 2.dp)
             failed -> {
-                Text("Facts couldn't be loaded.", color = Color.DarkGray, fontSize = 12.sp)
+                Text("Facts couldn't be loaded.", color = SubtleText, fontSize = 12.sp)
                 TextButton(onClick = { retry++ }, contentPadding = PaddingValues(0.dp)) {
                     Text("Retry facts", color = Turquoise, fontSize = 12.sp)
                 }
             }
             facts?.sentences.isNullOrEmpty() -> Text("No short facts are available for this species yet.",
-                color = Color.DarkGray, fontSize = 12.sp)
+                color = SubtleText, fontSize = 12.sp)
             else -> {
                 val loaded = facts
                 if (loaded != null) {

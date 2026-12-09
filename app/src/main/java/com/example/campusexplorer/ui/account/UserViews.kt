@@ -52,6 +52,7 @@ import com.example.campusexplorer.data.AccountRepository
 import com.example.campusexplorer.data.UserProfile
 import com.example.campusexplorer.ui.LeafGreen
 import com.example.campusexplorer.ui.LightGreen
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.feed.CloseIcon
 import com.example.campusexplorer.ui.feed.FeedMuted
@@ -203,7 +204,7 @@ fun UserListDialog(
     trailing: (@Composable (uid: String) -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+        Surface(shape = RoundedCornerShape(20.dp), color = PageBackground) {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),

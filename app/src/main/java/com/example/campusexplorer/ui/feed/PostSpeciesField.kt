@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campusexplorer.data.*
 import com.example.campusexplorer.ui.LightGreen
+import com.example.campusexplorer.ui.PageBackground
 import com.example.campusexplorer.ui.Turquoise
 import com.example.campusexplorer.ui.learn.SpeciesPhoto
 import kotlinx.coroutines.CancellationException
@@ -143,7 +144,7 @@ internal fun PostSpeciesFields(
                         },
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth(),
-                        color = Color.White,
+                        color = PageBackground,
                     ) {
                         Row(Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically) {
